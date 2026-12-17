@@ -31,8 +31,10 @@ export interface Match {
   field: number | null;
   date: string | null; // YYYY-MM-DD, local Canary time
   time: string | null; // HH:MM
+  duration: number; // minutes
   played: boolean;
-  note: string | null;
+  // Upstream free-text comments are deliberately not exposed: they are typed by referees and
+  // clubs, can name children or accuse teams, and nobody here can moderate them.
 }
 
 export interface Group {
@@ -113,17 +115,23 @@ export function titleCase(raw: string): string {
       if (KEEP_UPPER.has(up) || /^\d/.test(w) || /^[A-Z]$/.test(w)) return up;
       const bare = w.toLowerCase().replace(/\.$/, "");
       if (ACCENTS[bare]) return ACCENTS[bare];
-      if (i > 0 && LOWER.has(w.toLowerCase())) return w.toLowerCase();
+      // "Naranjo Sosa - Las Arenas": a word after a dash starts a new name.
+      if (i > 0 && words[i - 1] !== "-" && LOWER.has(w.toLowerCase())) return w.toLowerCase();
       return w.charAt(0).toUpperCase() + w.slice(1).toLowerCase();
     })
     .join(" ");
 }
 
+// Keep the team letter with its name ("Veteranos del Pilar A"), so a line break never orphans it.
+function glueSuffix(name: string): string {
+  return name.replace(/ (\p{Lu})$/u, "\u00a0$1");
+}
+
 function initials(name: string): string {
   const skip = /^(ud|cd|cf|ad|c\.?d\.?|c\.?f\.?|de|del|la|las|el|u\.)$/i;
-  const parts = name.split(/\s+/).filter((p) => !skip.test(p));
-  const letters = parts.map((p) => p[0]).join("");
-  return (letters || name.slice(0, 2)).slice(0, 3).toUpperCase();
+  const parts = name.split(/\s+/).filter((p) => !skip.test(p) && /\p{L}/u.test(p));
+  const letters = parts.map((p) => [...p.replace(/^\P{L}+/u, "")][0]).join("");
+  return (letters || [...name].slice(0, 2).join("")).slice(0, 3).toUpperCase();
 }
 
 function splitDate(iso: string): { date: string | null; time: string | null } {
@@ -137,6 +145,8 @@ async function getJson<T>(path: string): Promise<T> {
   const res = await fetch(`${API}${path}`, {
     headers: { accept: "application/json", "user-agent": "liga-minis/1.0" },
     cf: { cacheTtl: 60 },
+    // A hung upstream must fail fast so the backup copy is served instead.
+    signal: AbortSignal.timeout(6000),
   });
   if (!res.ok) throw new Error(`${path} → ${res.status}`);
   return (await res.json()) as T;
@@ -174,8 +184,8 @@ export async function fetchLeague(): Promise<League> {
     const [name, short] = TEAM_NAMES[x.id] ?? [titleCase(x.name), titleCase(x.name)];
     teams[x.id] = {
       id: x.id,
-      name,
-      short,
+      name: glueSuffix(name),
+      short: glueSuffix(short),
       initials: initials(name),
       group: groupOf.get(x.id) ?? 0,
       logo: x.logoImgUrl || null,
@@ -211,11 +221,11 @@ export async function fetchLeague(): Promise<League> {
         const area = String(info.address ?? "").trim();
         fields[fid] = {
           id: fid,
-          name: titleCase(String(info.name ?? m.field?.name ?? `Campo ${fid}`)),
+          // "BARRIO ATL." is the Barrio Atlántico pitch; the abbreviation also confuses Maps.
+          name: titleCase(String(info.name ?? m.field?.name ?? `Campo ${fid}`)).replace(/^Barrio Atl\.(?= |$)/, "Barrio Atlántico"),
           area: area ? titleCase(area) : null,
         };
       }
-      const note = String(m.comments ?? "").trim();
       round.matches.push({
         id: m.id,
         round: n,
@@ -225,13 +235,17 @@ export async function fetchLeague(): Promise<League> {
         field: fid,
         date,
         time,
+        duration: Number(m.duration) > 0 ? Number(m.duration) : 60,
         played: m.status === 5,
-        note: note || null,
       });
     }
   }
 
   const sortedRounds = [...rounds.values()].sort((a, b) => a.n - b.n);
+  // A well-formed but empty answer (maintenance, hidden tournament) must not overwrite the backup.
+  if (Object.keys(teams).length < 2 || !sortedRounds.some((r) => r.matches.length)) {
+    throw new Error("implausible league payload");
+  }
   for (const r of sortedRounds) {
     r.matches.sort(
       (a, b) =>

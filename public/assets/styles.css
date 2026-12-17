@@ -1,11 +1,30 @@
+/* ---------- fonts ---------- */
+/* Self-hosted and preloaded, so the first visit gets Bricolage too (optional = never swaps late). */
+@font-face {
+  font-family: "Bricolage Grotesque";
+  src: url(/assets/bricolage-latin.woff2) format("woff2");
+  font-weight: 500 800;
+  font-style: normal;
+  font-display: optional;
+}
+/* If it still misses the window, the fallback takes roughly the same room. */
+@font-face {
+  font-family: "Bricolage Fallback";
+  src: local("Arial"), local("Helvetica"), local("Liberation Sans");
+  size-adjust: 96%;
+  ascent-override: 92%;
+}
+
 /* ---------- tokens ---------- */
 :root {
   --bg: #f6f5f1;
   --surface: #ffffff;
   --surface-2: #efeee9;
+  --raised: #ffffff;
+  --crest-bg: #ffffff;
   --ink: #15171a;
   --ink-2: #3b3f45;
-  --muted: #6b6f76;
+  --muted: #5f636a;
   --line: rgba(21, 23, 26, 0.09);
   --line-strong: rgba(21, 23, 26, 0.16);
   --accent: #0e7a4f;
@@ -22,7 +41,7 @@
   --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
   --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
 
-  --font-display: "Bricolage Grotesque", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-display: "Bricolage Grotesque", "Bricolage Fallback", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --font: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
 
   --radius: 16px;
@@ -40,6 +59,8 @@
     --bg: #0e1012;
     --surface: #171a1d;
     --surface-2: #1f2327;
+    --raised: #2c3237;
+    --crest-bg: #e6e8ea;
     --ink: #eceeef;
     --ink-2: #c9cdd1;
     --muted: #979da3;
@@ -61,6 +82,8 @@
   --bg: #0e1012;
   --surface: #171a1d;
   --surface-2: #1f2327;
+  --raised: #2c3237;
+  --crest-bg: #e6e8ea;
   --ink: #eceeef;
   --ink-2: #c9cdd1;
   --muted: #979da3;
@@ -88,7 +111,12 @@ html {
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
   -webkit-tap-highlight-color: transparent;
-  scroll-padding-top: calc(var(--top-h) + 12px);
+  scroll-padding-top: calc(var(--top-h) + env(safe-area-inset-top, 0px) + 12px);
+}
+/* No page scroll behind the open sheet. */
+html:has(dialog[open]) {
+  overflow: hidden;
+  scrollbar-gutter: stable;
 }
 body {
   margin: 0;
@@ -208,9 +236,9 @@ p {
   flex: none;
 }
 .brand-logo img {
-  width: 30px;
-  height: 30px;
-  object-fit: contain;
+  width: 100%;
+  height: 100%;
+  display: block;
 }
 .brand-text {
   display: flex;
@@ -246,7 +274,7 @@ p {
 }
 .nav-top a[aria-current="page"] {
   color: var(--ink);
-  background: var(--surface);
+  background: var(--raised);
   box-shadow: var(--shadow);
 }
 @media (hover: hover) and (pointer: fine) {
@@ -361,12 +389,19 @@ main {
   font-size: 21px;
   font-weight: 700;
 }
-.section-head .link {
-  font-size: 14px;
+.link {
   font-weight: 600;
   color: var(--accent);
+  transition: opacity 120ms ease;
+}
+.link:active {
+  opacity: 0.6;
+}
+.section-head .link {
+  font-size: 14px;
   white-space: nowrap;
-  padding: 6px 0;
+  padding: 12px 0;
+  margin: -12px 0;
 }
 .section-note {
   color: var(--muted);
@@ -381,32 +416,40 @@ main {
 }
 
 /* ---------- crest ---------- */
+/* Initials are always the text of the tile; the logo covers them once it has loaded. */
 .crest {
   --s: 28px;
   width: var(--s);
   height: var(--s);
   flex: none;
   border-radius: calc(var(--s) * 0.28);
-  background: #fff;
+  background: var(--crest-bg);
   box-shadow: 0 0 0 1px var(--line);
   display: grid;
   place-items: center;
   overflow: hidden;
   position: relative;
+  color: #4a4f56;
+  font: 700 calc(var(--s) * 0.34) / 1 var(--font-display);
+  letter-spacing: -0.02em;
+}
+.crest[data-loaded] {
+  color: transparent;
 }
 .crest img {
+  position: absolute;
+  inset: 7%;
   width: 86%;
   height: 86%;
   object-fit: contain;
 }
-.crest[data-fallback] {
-  background: var(--surface-2);
-  color: var(--ink-2);
-  font: 700 calc(var(--s) * 0.34) / 1 var(--font-display);
-  letter-spacing: -0.02em;
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .crest img {
+    filter: brightness(0.94);
+  }
 }
-.crest[data-fallback] img {
-  display: none;
+:root[data-theme="dark"] .crest img {
+  filter: brightness(0.94);
 }
 .crest.lg {
   --s: 56px;
@@ -453,7 +496,7 @@ main {
   box-shadow: inset 0 0 0 1px var(--line-strong);
 }
 .btn.sm {
-  min-height: 36px;
+  min-height: 40px;
   padding: 0 12px;
   font-size: 14px;
   border-radius: 10px;
@@ -474,9 +517,9 @@ main {
   flex-wrap: wrap;
   gap: 8px;
 }
-.hero .btn-row {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+.hero .btn-row > .btn {
+  flex: 1 1 0;
+  min-width: max-content;
 }
 
 .chip {
@@ -514,7 +557,7 @@ main {
 .segmented button {
   position: relative;
   z-index: 1;
-  min-height: 34px;
+  min-height: 40px;
   padding: 0 14px;
   border-radius: 9px;
   font-size: 14px;
@@ -526,16 +569,19 @@ main {
 .segmented button[aria-pressed="true"] {
   color: var(--ink);
 }
+/* Equal-width segments: the thumb only ever needs a transform to slide. */
 .segmented .thumb {
   position: absolute;
   z-index: 0;
   top: 3px;
   bottom: 3px;
-  left: 0;
+  left: 3px;
+  width: calc((100% - 6px) / var(--n, 3));
+  transform: translateX(calc(var(--i, 0) * 100%));
   border-radius: 9px;
-  background: var(--surface);
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
-  transition: transform 220ms var(--ease-out), width 220ms var(--ease-out);
+  background: var(--raised);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  transition: transform 200ms var(--ease-out);
 }
 
 /* ---------- match rows ---------- */
@@ -567,6 +613,20 @@ main {
 }
 .list > * + * {
   border-top: 1px solid var(--line);
+}
+/* .list clips its children (rounded corners), so draw the ring inside the row. */
+.list > :focus-visible {
+  outline-offset: -2px;
+  border-radius: 0;
+}
+.list > :first-child:focus-visible {
+  border-radius: var(--radius) var(--radius) 0 0;
+}
+.list > :last-child:focus-visible {
+  border-radius: 0 0 var(--radius) var(--radius);
+}
+.list > :only-child:focus-visible {
+  border-radius: var(--radius);
 }
 
 .match {
@@ -604,6 +664,16 @@ main {
   text-transform: uppercase;
   letter-spacing: 0.04em;
 }
+/* "Ahora" must fit the 44–56px time column: undo the column's uppercase/tracking. */
+.match-time .chip {
+  height: 18px;
+  max-width: 100%;
+  padding: 0 5px;
+  font-size: 10.5px;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--accent);
+}
 .match-time .tbd {
   font-size: 12px;
   font-weight: 600;
@@ -621,30 +691,26 @@ main {
 }
 .team-line {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 8px;
   min-width: 0;
   font-size: 15px;
   font-weight: 550;
 }
+/* Wrap to two lines rather than cut: the trailing A/B/C/D is what tells teams apart. */
 .team-line .name {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
   min-width: 0;
+  line-height: 1.25;
+  padding-top: 1px;
+  overflow-wrap: break-word;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+  overflow: hidden;
 }
 .team-line.mine .name {
   font-weight: 750;
-}
-.team-line.mine .name::after {
-  content: "";
-  display: inline-block;
-  width: 6px;
-  height: 6px;
-  margin-left: 6px;
-  border-radius: 50%;
-  background: var(--sun);
-  vertical-align: 2px;
 }
 .match-meta {
   display: flex;
@@ -667,9 +733,8 @@ main {
 }
 .match-side {
   display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 6px;
+  align-items: center;
+  gap: 8px;
 }
 .match-side .chev {
   width: 16px;
@@ -677,10 +742,15 @@ main {
   color: var(--muted);
   opacity: 0.6;
 }
-.match.is-mine {
-  background: linear-gradient(90deg, var(--sun-soft), transparent 70%);
+.match.is-mine,
+.team-row.is-mine {
+  background: color-mix(in srgb, var(--sun) 8%, var(--surface));
 }
-.match.is-mine::before {
+.team-row.is-mine {
+  position: relative;
+}
+.match.is-mine::before,
+.team-row.is-mine::before {
   content: "";
   position: absolute;
   left: 0;
@@ -690,9 +760,27 @@ main {
   border-radius: 0 3px 3px 0;
   background: var(--sun);
 }
-.match.is-past .match-teams,
+/* Past rows step back with colour, not opacity, so the muted meta keeps its contrast. */
+.match.is-past .team-line .name,
 .match.is-past .match-time strong {
-  opacity: 0.62;
+  color: var(--ink-2);
+  font-weight: 500;
+}
+.match.is-past .crest {
+  opacity: 0.75;
+}
+@media (max-width: 359px) {
+  .match {
+    grid-template-columns: 44px minmax(0, 1fr) 12px;
+    gap: 8px;
+    padding-inline: 10px;
+  }
+  .match-side .chip {
+    display: none;
+  }
+  .match-time strong {
+    font-size: 15px;
+  }
 }
 .played {
   display: inline-flex;
@@ -714,6 +802,10 @@ main {
   padding: 12px 14px;
   font-size: 14px;
   color: var(--muted);
+  transition: background-color 150ms ease;
+}
+.rest-line:active {
+  background: var(--surface-2);
 }
 .rest-line strong {
   color: var(--ink-2);
@@ -735,12 +827,84 @@ main {
   justify-content: space-between;
   gap: 12px;
 }
-.hero-when {
-  font: 700 clamp(22px, 6vw, 28px) / 1.1 var(--font-display);
-  letter-spacing: -0.02em;
+.hero-top .eyebrow {
+  flex: 1 1 auto;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
-.hero-when .time {
+.hero-tools {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+/* Day on one line, the time big underneath: the time is what parents scan for. */
+.hero-when {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.hero-day {
+  font: 650 clamp(18px, 5vw, 22px) / 1.15 var(--font-display);
+  letter-spacing: -0.015em;
+}
+.hero-time {
+  font: 750 44px/1 var(--font-display);
+  letter-spacing: -0.03em;
   color: var(--accent);
+}
+.hero-time.tbd {
+  font-size: 20px;
+  color: var(--muted);
+  letter-spacing: -0.01em;
+}
+.hero-empty {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 4px 0 2px;
+  color: var(--muted);
+}
+.hero-empty strong {
+  color: var(--ink);
+  font: 700 20px/1.2 var(--font-display);
+}
+.mine-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: -4px 0 -2px;
+}
+.mine-row .who {
+  flex: 1;
+  min-width: 0;
+  font: 700 16px/1.2 var(--font-display);
+  letter-spacing: -0.01em;
+  overflow-wrap: break-word;
+  text-wrap: balance;
+  padding: 6px 0;
+}
+.mine-row + * {
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+.rest-note {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+  color: var(--sun-ink);
+}
+.rest-note svg {
+  width: 18px;
+  height: 18px;
+  flex: none;
+}
+.rest-note + .hero-top {
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
 }
 .versus {
   display: grid;
@@ -760,8 +924,17 @@ main {
 .versus-team .name {
   font: 650 15px/1.2 var(--font-display);
   letter-spacing: -0.01em;
-  overflow-wrap: anywhere;
-  hyphens: auto;
+  overflow-wrap: break-word;
+  text-wrap: balance;
+  max-width: 100%;
+}
+a.versus-team,
+.versus .versus-team {
+  transition: transform 160ms var(--ease-out);
+}
+a.versus-team:active,
+a.versus:active .versus-team {
+  transform: scale(0.97);
 }
 .versus-team.mine .name {
   font-weight: 800;
@@ -785,6 +958,26 @@ main {
   padding: 12px 14px;
   border-radius: 12px;
   background: var(--surface-2);
+  transition: background-color 150ms ease;
+}
+.place > div {
+  flex: 1;
+  min-width: 0;
+}
+a.place:active {
+  background: color-mix(in srgb, var(--surface-2) 85%, var(--ink) 8%);
+}
+@media (hover: hover) and (pointer: fine) {
+  a.place:hover {
+    background: color-mix(in srgb, var(--surface-2) 90%, var(--ink) 5%);
+  }
+}
+.place .chev {
+  align-self: center;
+  width: 16px;
+  height: 16px;
+  color: var(--muted);
+  margin: 0;
 }
 .place svg {
   width: 18px;
@@ -796,31 +989,11 @@ main {
 .place strong {
   display: block;
   font-weight: 650;
+  overflow-wrap: break-word;
 }
 .place span {
   font-size: 14px;
-  color: var(--muted);
-}
-
-.mine-head {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 14px;
-}
-.mine-head .who {
-  min-width: 0;
-  flex: 1;
-}
-.mine-head .who strong {
-  display: block;
-  font: 700 18px/1.15 var(--font-display);
-  letter-spacing: -0.02em;
-  overflow-wrap: anywhere;
-}
-.mine-head .who span {
-  font-size: 13px;
-  color: var(--muted);
+  color: var(--ink-2);
 }
 
 .empty {
@@ -832,9 +1005,15 @@ main {
   align-items: center;
   gap: 10px;
 }
-.empty strong {
+.empty strong,
+.empty h1 {
   color: var(--ink);
   font: 700 18px/1.2 var(--font-display);
+}
+.page-title {
+  font-size: clamp(28px, 7vw, 40px);
+  font-weight: 750;
+  padding: 12px 0 18px;
 }
 
 /* ---------- team picker ---------- */
@@ -870,9 +1049,9 @@ main {
 .pick {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
   min-height: 52px;
-  padding: 8px 10px;
+  padding: 8px;
   border-radius: 12px;
   background: var(--surface-2);
   text-align: left;
@@ -881,9 +1060,15 @@ main {
   line-height: 1.2;
   transition: transform 160ms var(--ease-out), background-color 150ms ease;
 }
+.pick .crest {
+  --s: 24px;
+}
+/* break-word (not anywhere) keeps the no-break space before A/B, so the letter never sits alone. */
 .pick .name {
   min-width: 0;
-  overflow-wrap: anywhere;
+  letter-spacing: -0.01em;
+  overflow-wrap: break-word;
+  text-wrap: balance;
 }
 .pick:active {
   transform: scale(0.97);
@@ -915,7 +1100,7 @@ main {
   min-width: 0;
   text-align: center;
 }
-.round-title strong {
+.round-title h1 {
   display: block;
   font: 750 20px/1.1 var(--font-display);
   letter-spacing: -0.02em;
@@ -942,6 +1127,24 @@ main {
 .icon-btn:active {
   transform: scale(0.94);
 }
+.icon-btn.sm {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: var(--surface-2);
+  box-shadow: none;
+  position: relative;
+}
+.icon-btn.sm::after {
+  /* 44px hit area around the 36px button */
+  content: "";
+  position: absolute;
+  inset: -4px;
+}
+.icon-btn.sm svg {
+  width: 18px;
+  height: 18px;
+}
 .icon-btn[aria-disabled="true"] {
   opacity: 0.35;
   pointer-events: none;
@@ -960,6 +1163,13 @@ main {
 }
 .strip::-webkit-scrollbar {
   display: none;
+}
+/* Mouse users get a thin scrollbar (wheel is mapped in afterCalendar too). */
+@media (hover: hover) and (pointer: fine) {
+  .strip {
+    scrollbar-width: thin;
+    padding-bottom: 6px;
+  }
 }
 .strip a {
   scroll-snap-align: center;
@@ -1036,17 +1246,77 @@ main {
 .team-row .info strong {
   display: block;
   font-weight: 650;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  line-height: 1.25;
+  overflow-wrap: break-word;
 }
 .team-row .info span {
   display: block;
   font-size: 13px;
+  line-height: 1.35;
   color: var(--muted);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: break-word;
+}
+.team-row .info strong + span {
+  margin-top: 2px;
+}
+.team-row .venue-pin {
+  width: 22px;
+  height: 22px;
+  flex: none;
+  color: var(--accent);
+  align-self: flex-start;
+  margin-top: 1px;
+}
+.my-field {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px;
+  margin-bottom: 14px;
+  background: var(--sun-soft);
+  box-shadow: none;
+  transition: transform 160ms var(--ease-out);
+}
+.my-field:active {
+  transform: scale(0.98);
+}
+.my-field > div {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.my-field > svg:first-child {
+  width: 22px;
+  height: 22px;
+  flex: none;
+  color: var(--sun-ink);
+}
+.my-field span {
+  font-size: 13px;
+  color: var(--ink-2);
+}
+.my-field span:first-child {
+  font-weight: 650;
+  color: var(--sun-ink);
+}
+.my-field strong {
+  font: 700 18px/1.2 var(--font-display);
+}
+.my-field .chev {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  color: var(--sun-ink);
+}
+.venue-tile {
+  background: var(--accent-soft);
+  box-shadow: none;
+  color: var(--accent);
+}
+.venue-tile svg {
+  width: 32px;
+  height: 32px;
 }
 .team-row .chev {
   width: 16px;
@@ -1054,9 +1324,6 @@ main {
   color: var(--muted);
   opacity: 0.6;
   flex: none;
-}
-.team-row.is-mine {
-  background: linear-gradient(90deg, var(--sun-soft), transparent 70%);
 }
 
 /* ---------- detail headers ---------- */
@@ -1069,10 +1336,13 @@ main {
 }
 .detail-head .title {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 14px;
   min-width: 0;
   width: 100%;
+}
+.detail-head .title > .crest {
+  margin-top: 2px;
 }
 .detail-head h1 {
   font-size: clamp(26px, 7vw, 36px);
@@ -1089,37 +1359,20 @@ main {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  margin: 4px 0 6px -4px;
-  padding: 6px 8px 6px 4px;
+  margin: -2px 0 0 -4px;
+  padding: 10px 8px 10px 4px;
   border-radius: 10px;
   font-size: 15px;
   font-weight: 600;
   color: var(--accent);
+  transition: opacity 120ms ease;
+}
+.back:active {
+  opacity: 0.6;
 }
 .back svg {
   width: 18px;
   height: 18px;
-}
-
-.stats {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 8px;
-}
-.stat {
-  padding: 12px;
-  border-radius: 14px;
-  background: var(--surface);
-  box-shadow: var(--shadow);
-}
-.stat strong {
-  display: block;
-  font: 750 24px/1.1 var(--font-display);
-  font-variant-numeric: tabular-nums;
-}
-.stat span {
-  font-size: 12.5px;
-  color: var(--muted);
 }
 
 .fixture {
@@ -1151,18 +1404,32 @@ main {
   min-width: 0;
   font-weight: 600;
 }
+.fixture .fx-main {
+  min-width: 0;
+}
 .fixture .opp .name {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  min-width: 0;
+  line-height: 1.25;
+  overflow-wrap: break-word;
 }
 .fixture .when {
   font-size: 13px;
+  color: var(--ink-2);
+  margin-top: 4px;
+}
+.fixture .where {
+  display: flex;
+  align-items: flex-start;
+  gap: 4px;
+  margin-top: 2px;
+  font-size: 13px;
   color: var(--muted);
-  margin-top: 3px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+}
+.fixture .where svg {
+  width: 13px;
+  height: 13px;
+  flex: none;
+  margin-top: 2px;
 }
 .fixture .side {
   display: flex;
@@ -1170,32 +1437,49 @@ main {
   align-items: flex-end;
   gap: 4px;
 }
-.fixture.is-past .opp,
-.fixture.is-past .when {
-  opacity: 0.62;
-}
-.fixture.is-next {
-  background: linear-gradient(90deg, var(--accent-soft), transparent 75%);
+.fixture.is-past .opp {
+  color: var(--ink-2);
+  font-weight: 500;
 }
 .fixture.rest {
   color: var(--muted);
   font-size: 14px;
 }
 
-.note {
-  padding: 14px;
-  border-radius: 12px;
-  background: var(--sun-soft);
-  color: var(--ink);
-  font-size: 14px;
+/* Collapsible fixture groups on the team page */
+.fold > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 44px;
+  margin-bottom: 6px;
+  cursor: pointer;
+  list-style: none;
+  border-radius: 10px;
 }
-.note strong {
-  display: block;
-  margin-bottom: 2px;
-  font-size: 12px;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  color: var(--sun-ink);
+.fold > summary::-webkit-details-marker {
+  display: none;
+}
+.fold > summary h2 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 21px;
+  font-weight: 700;
+}
+.fold > summary .chev {
+  width: 18px;
+  height: 18px;
+  color: var(--muted);
+  transform: rotate(90deg);
+  transition: transform 200ms var(--ease-out);
+}
+.fold[open] > summary .chev {
+  transform: rotate(-90deg);
+}
+.section-note.pending {
+  margin: 14px 4px 0;
 }
 
 .banner {
@@ -1207,6 +1491,13 @@ main {
   border-radius: 12px;
   background: var(--sun-soft);
   font-size: 14px;
+}
+.banner svg {
+  width: 18px;
+  height: 18px;
+  flex: none;
+  margin-top: 1px;
+  color: var(--sun-ink);
 }
 
 .foot {
@@ -1238,7 +1529,6 @@ main {
   color: var(--ink);
   border-radius: 20px 20px 0 0;
   box-shadow: var(--shadow-lg);
-  padding-bottom: env(safe-area-inset-bottom);
   overflow: auto;
   overscroll-behavior: contain;
   transform: translateY(0);
@@ -1273,7 +1563,6 @@ main {
   .sheet {
     margin: auto;
     border-radius: 20px;
-    padding-bottom: 0;
   }
   .sheet:not([open]) {
     transform: scale(0.96);
@@ -1286,20 +1575,9 @@ main {
     }
   }
 }
-.sheet-grab {
-  width: 36px;
-  height: 5px;
-  border-radius: 3px;
-  background: var(--line-strong);
-  margin: 8px auto 0;
-}
-@media (min-width: 640px) {
-  .sheet-grab {
-    display: none;
-  }
-}
+/* The safe-area padding lives inside the body, so a tap beside the home indicator is not a backdrop tap. */
 .sheet-body {
-  padding: 14px 18px 18px;
+  padding: 20px 18px calc(18px + env(safe-area-inset-bottom, 0px));
   display: flex;
   flex-direction: column;
   gap: 12px;
@@ -1307,6 +1585,7 @@ main {
 .sheet-body h2 {
   font-size: 22px;
   font-weight: 750;
+  outline: none;
 }
 .sheet-body > p {
   color: var(--muted);
@@ -1336,35 +1615,60 @@ main {
   display: block;
   font-weight: 500;
   font-size: 13px;
-  color: var(--muted);
+  color: var(--ink-2);
 }
 
 /* ---------- toast ---------- */
+/* Centred with margins, not translate(-50%): the full width is available and motion never moves it sideways. */
 .toast {
   position: fixed;
-  left: 50%;
+  left: 16px;
+  right: 16px;
+  margin-inline: auto;
+  width: fit-content;
+  max-width: 480px;
   bottom: calc(var(--bottom-h) + 16px + env(safe-area-inset-bottom));
   z-index: 50;
-  max-width: calc(100% - 32px);
-  padding: 10px 16px;
-  border-radius: 999px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 10px 10px 16px;
+  min-height: 44px;
+  border-radius: 14px;
   background: var(--ink);
   color: var(--bg);
   font-size: 14px;
   font-weight: 600;
+  line-height: 1.3;
   box-shadow: var(--shadow-lg);
-  transform: translate(-50%, 0);
+  transform: translateY(0);
   opacity: 1;
   transition: transform 400ms ease, opacity 400ms ease;
 }
+.toast:not(:has(button)) {
+  padding-right: 16px;
+  text-align: center;
+}
+.toast button {
+  flex: none;
+  min-height: 32px;
+  padding: 0 10px;
+  border-radius: 8px;
+  color: var(--sun);
+  font-weight: 700;
+  transition: transform 160ms var(--ease-out);
+}
+.toast button:active {
+  transform: scale(0.96);
+}
 @starting-style {
   .toast {
-    transform: translate(-50%, 16px);
+    transform: translateY(16px);
     opacity: 0;
   }
 }
 .toast[data-leaving] {
-  transform: translate(-50%, 8px);
+  transform: translateY(8px);
   opacity: 0;
   transition-duration: 200ms;
 }
@@ -1381,6 +1685,7 @@ main {
     transition-property: opacity, background-color, color !important;
   }
   .sheet:not([open]),
+  .toast,
   .toast[data-leaving] {
     transform: none;
   }
@@ -1389,5 +1694,15 @@ main {
     .toast {
       transform: none !important;
     }
+  }
+}
+
+@media (max-width: 359px) {
+  /* Small phones: "Cambiar" becomes icon-only so the team name keeps the room. */
+  .mine-row .change {
+    padding: 0 11px;
+  }
+  .mine-row .change span {
+    display: none;
   }
 }
