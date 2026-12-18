@@ -1,22 +1,30 @@
 ---
-// "Este finde": the whole current round on one time rail, both groups, in kickoff order.
-// Your team's match sits on the rail as a highlighted card; the day header sticks while scrolling.
+// One round on a time rail, in kickoff order. Your team's match sits on the rail as a highlighted card;
+// the day header sticks while scrolling. Inicio shows it with a heading ("Este finde"); Calendario
+// shows it bare, per group, and lists the undated matches instead of just counting them.
 import type { Match } from "../lib/data";
 import { byKickoff, dayLabel, plural, rangeLabel } from "../lib/view";
 import Crest from "./Crest.astro";
 import Chip from "./Chip.astro";
 import Icon from "./Icon.astro";
+import MatchesByDay from "./MatchesByDay.astro";
 
 interface Props {
   n: number;
+  group?: number; // 0 = both groups
+  heading?: boolean;
+  listUndated?: boolean;
 }
-const { n } = Astro.props;
+const { n, group = 0, heading = true, listUndated = false } = Astro.props;
 const v = Astro.locals.view;
 const mine = v.mine;
 const round = v.league.rounds.find((r) => r.n === n)!;
-const dated = round.matches.filter((m) => m.date).sort(byKickoff);
-const undated = round.matches.length - dated.length;
+const pool = round.matches.filter((m) => !group || m.group === group);
+const dated = pool.filter((m) => m.date).sort(byKickoff);
+const undatedMatches = pool.filter((m) => !m.date);
+const undated = undatedMatches.length;
 const days = [...new Set(dated.map((m) => m.date!))];
+const H = heading ? "h3" : "h2";
 
 const label = (m: Match) =>
   [
@@ -30,14 +38,20 @@ const label = (m: Match) =>
     .join(", ");
 ---
 
-<section class="mt-8" aria-labelledby="weekend-title">
-  <div class="mb-1 flex items-baseline justify-between gap-3">
-    <h2 id="weekend-title" class="text-[21px] font-bold">{dated.length ? "Este finde" : `Jornada ${n}`}</h2>
-    <a href={`/calendario/${n}`} class="-my-3 py-3 text-sm font-semibold whitespace-nowrap text-accent transition-opacity active:opacity-60">Jornada {n}</a>
-  </div>
-  <p class="mb-3 text-sm text-muted">
-    {dated.length ? `${rangeLabel(days)} · los dos grupos, por orden de hora` : "La liga aún no ha publicado los horarios de esta jornada."}
-  </p>
+<section class:list={[heading && "mt-8"]} aria-labelledby={heading ? "weekend-title" : undefined} aria-label={heading ? undefined : `Partidos de la jornada ${n}`}>
+  {
+    heading && (
+      <>
+        <div class="mb-1 flex items-baseline justify-between gap-3">
+          <h2 id="weekend-title" class="text-[21px] font-bold">{dated.length ? "Este finde" : `Jornada ${n}`}</h2>
+          <a href={`/calendario/${n}`} class="-my-3 py-3 text-sm font-semibold whitespace-nowrap text-accent transition-opacity active:opacity-60">Jornada {n}</a>
+        </div>
+        <p class="mb-3 text-sm text-muted">
+          {dated.length ? `${rangeLabel(days)} · los dos grupos, por orden de hora` : "La liga aún no ha publicado los horarios de esta jornada."}
+        </p>
+      </>
+    )
+  }
 
   {
     days.map((day) => {
@@ -45,14 +59,14 @@ const label = (m: Match) =>
       const rel = v.relDay(day);
       return (
         <div class="relative pl-[68px]">
-          <h3 class="sticky top-[calc(var(--top-h)+env(safe-area-inset-top))] z-10 -ml-[68px] flex items-center gap-2 bg-bg/90 py-2 text-sm font-[650] text-ink-2 backdrop-blur">
+          <H class="sticky top-[calc(var(--top-h)+env(safe-area-inset-top))] z-10 -ml-[68px] flex items-center gap-2 bg-bg/90 py-2 text-sm font-[650] text-ink-2 backdrop-blur">
             {dayLabel(day, { long: true })}
             {rel && (
               <Chip tone={rel === "Hoy" ? "accent" : "plain"} class="h-5!">
                 {rel}
               </Chip>
             )}
-          </h3>
+          </H>
           <div class="absolute top-10 bottom-2 left-[52px] w-px bg-line-strong" aria-hidden="true" />
           <ol class="flex flex-col gap-1 pb-4">
             {ms.map((m) => {
@@ -115,7 +129,7 @@ const label = (m: Match) =>
                           {field?.name ?? "Campo por confirmar"}
                         </span>
                       </div>
-                      <Chip>{v.group(m.group)?.letter}</Chip>
+                      {!group && <Chip>{v.group(m.group)?.letter}</Chip>}
                     </a>
                   )}
                 </li>
@@ -127,7 +141,14 @@ const label = (m: Match) =>
     })
   }
   {
-    undated > 0 && (
+    listUndated && undated > 0 && (
+      <div class:list={[dated.length && "mt-2"]}>
+        <MatchesByDay matches={undatedMatches} showGroup={!group} level={heading ? 3 : 2} />
+      </div>
+    )
+  }
+  {
+    !listUndated && undated > 0 && (
       <p class:list={["text-sm text-muted", dated.length && "pl-[68px]"]}>
         {plural(undated, "partido", "partidos")} de esta jornada aún sin fecha.{" "}
         <a class="font-semibold text-accent" href={`/calendario/${n}`}>Ver todos</a>

@@ -1,7 +1,7 @@
 ---
 import Layout from "../layouts/Layout.astro";
 import StaleBanner from "./StaleBanner.astro";
-import MatchesByDay from "./MatchesByDay.astro";
+import WeekendTimeline from "./WeekendTimeline.astro";
 import Crest from "./Crest.astro";
 import Icon from "./Icon.astro";
 import Empty from "./Empty.astro";
@@ -133,11 +133,7 @@ const iconBtn =
             const rests = round.rests.filter((x) => !s.id || x.group === s.id);
             return (
               <div data-panel={s.id} hidden={s.id !== group}>
-                {matches.length ? (
-                  <MatchesByDay matches={matches} showGroup={!s.id} level={2} />
-                ) : (
-                  <Empty title="Sin partidos" />
-                )}
+                {matches.length ? <WeekendTimeline n={n} group={s.id} heading={false} listUndated /> : <Empty title="Sin partidos" />}
                 {rests.length > 0 && (
                   <section class="mt-[18px]">
                     <h2 class="px-1 pb-2 text-sm font-[650] text-ink-2">Descansan</h2>
