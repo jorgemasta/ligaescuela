@@ -6,7 +6,7 @@
     "dev": "astro dev",
     "build": "astro build",
     "preview": "astro preview",
-    "deploy": "astro build && wrangler deploy -c wrangler.deploy.jsonc",
+    "deploy": "astro build && rm -rf .deploy && mv .cloudflare/output/v1/workers/default .deploy && rm -rf .cloudflare/output && wrangler deploy -c wrangler.deploy.jsonc",
     "check": "astro check",
     "thumbs": "node scripts/thumbs.mjs"
   },
