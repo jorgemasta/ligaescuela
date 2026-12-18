@@ -1,0 +1,16 @@
+---
+import { OFFICIAL_URL } from "../lib/view";
+const v = Astro.locals.view;
+---
+
+<footer class="mt-10 flex flex-col gap-1.5 border-t border-line px-1 pt-4 text-[13px] text-muted">
+  <p>
+    Datos de la <a
+      href={OFFICIAL_URL}
+      target="_blank"
+      rel="noopener"
+      class="text-ink-2 underline decoration-line-strong underline-offset-2">web oficial de la liga</a
+    >, actualizados {v.dataAge()}.
+  </p>
+  <p>Web no oficial, hecha por familias para consultar el calendario más fácil.</p>
+</footer>

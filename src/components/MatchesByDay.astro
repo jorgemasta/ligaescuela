@@ -1,0 +1,52 @@
+---
+import type { Match } from "../lib/data";
+import { byKickoff, dayLabel } from "../lib/view";
+import MatchRow from "./MatchRow.astro";
+import Chip from "./Chip.astro";
+
+interface Props {
+  matches: Match[];
+  level?: 2 | 3;
+  desc?: boolean; // newest day first, latest kickoff first ("Ya jugados")
+  showGroup?: boolean;
+  showDate?: boolean;
+}
+const { matches, level = 3, desc = false, showGroup, showDate } = Astro.props;
+const v = Astro.locals.view;
+const dir = desc ? -1 : 1;
+const byDay = new Map<string, Match[]>();
+const undated: Match[] = [];
+for (const m of matches) {
+  if (!m.date) undated.push(m);
+  else byDay.set(m.date, [...(byDay.get(m.date) ?? []), m]);
+}
+const days = [...byDay.entries()]
+  .sort((a, b) => dir * a[0].localeCompare(b[0]))
+  .map(([date, ms]) => ({ date, ms: ms.sort((a, b) => dir * byKickoff(a, b)), rel: v.relDay(date) }));
+const H = `h${level}` as "h2" | "h3";
+const head = "flex items-center gap-2 px-1 pb-2 text-sm font-[650] text-ink-2";
+---
+
+{
+  days.map((d) => (
+    <section class="mt-[18px] first:mt-0">
+      <H class={head}>
+        {dayLabel(d.date, { long: true })}
+        {d.rel && <Chip tone={d.rel === "Hoy" ? "accent" : "plain"} class="h-5!">{d.rel}</Chip>}
+      </H>
+      <div class="list-card">
+        {d.ms.map((m) => <MatchRow m={m} showGroup={showGroup} showDate={showDate} />)}
+      </div>
+    </section>
+  ))
+}
+{
+  undated.length > 0 && (
+    <section class="mt-[18px] first:mt-0">
+      <H class={head}>Fecha por confirmar</H>
+      <div class="list-card">
+        {undated.map((m) => <MatchRow m={m} showGroup={showGroup} showDate={showDate} />)}
+      </div>
+    </section>
+  )
+}

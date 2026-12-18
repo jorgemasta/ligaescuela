@@ -1,0 +1,13 @@
+// Deploy-only config: uploads the bundle that `astro build` writes to .cloudflare/output.
+// (The project itself is configured in cloudflare.config.ts; this just lets wrangler's login deploy it.)
+{
+  "name": "liga-minis",
+  "main": ".cloudflare/output/v1/workers/default/bundle/entry.mjs",
+  "compatibility_date": "2026-11-01",
+  "account_id": "60277a15228d76b33bef97538ad03e8b",
+  "workers_dev": true,
+  "no_bundle": true,
+  "rules": [{ "type": "ESModule", "globs": ["**/*.mjs"] }],
+  "assets": { "directory": ".cloudflare/output/v1/workers/default/assets", "binding": "ASSETS" },
+  "observability": { "enabled": true }
+}

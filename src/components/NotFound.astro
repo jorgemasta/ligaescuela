@@ -1,0 +1,14 @@
+---
+import Empty from "./Empty.astro";
+import { btn } from "./btn";
+interface Props {
+  message?: string;
+}
+const { message = "Esta página no existe." } = Astro.props;
+---
+
+<Empty class="mt-6">
+  <h1 tabindex="-1" class="font-display text-lg/[1.2] font-bold text-ink">Vaya</h1>
+  <span>{message}</span>
+  <a class={btn()} href="/">Volver al inicio</a>
+</Empty>

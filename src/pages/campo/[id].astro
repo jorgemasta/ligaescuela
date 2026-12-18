@@ -1,0 +1,76 @@
+---
+import Layout from "../../layouts/Layout.astro";
+import StaleBanner from "../../components/StaleBanner.astro";
+import BackLink from "../../components/BackLink.astro";
+import Chip from "../../components/Chip.astro";
+import Icon from "../../components/Icon.astro";
+import MatchesByDay from "../../components/MatchesByDay.astro";
+import SectionHead from "../../components/SectionHead.astro";
+import Empty from "../../components/Empty.astro";
+import Footer from "../../components/Footer.astro";
+import NotFound from "../../components/NotFound.astro";
+import { btn } from "../../components/btn";
+import { mapsUrl, venueName } from "../../lib/view";
+
+const v = Astro.locals.view;
+const f = /^\d+$/.test(Astro.params.id ?? "") ? v.field(Number(Astro.params.id)) : null;
+if (!f) Astro.response.status = 404;
+const fields = f ? v.venueFields(f) : [];
+const ids = new Set(fields.map((x) => x.id));
+const ms = v.allMatches().filter((m) => m.field && ids.has(m.field));
+const upcoming = ms.filter((m) => !v.isPast(m));
+const past = ms.filter(v.isPast);
+const area = fields.find((x) => x.area)?.area;
+---
+
+<Layout title={f ? venueName(f) : "No encontrado"}>
+  <StaleBanner />
+  {
+    !f ? (
+      <NotFound message="No encontramos ese campo." />
+    ) : (
+      <>
+        <BackLink href="/campos" label="Campos" />
+        <header class="flex flex-col items-start gap-3.5 pt-2 pb-1">
+          <div class="flex w-full min-w-0 items-start gap-3.5">
+            <span class="mt-0.5 grid size-[72px] flex-none place-items-center rounded-[20px] bg-accent-soft text-accent" aria-hidden="true">
+              <Icon name="pin" class="size-8" />
+            </span>
+            <div class="min-w-0">
+              <h1 tabindex="-1" class="text-[clamp(26px,7vw,36px)] font-[750] [overflow-wrap:anywhere]">
+                {venueName(f)}
+              </h1>
+              <div class="mt-1 flex flex-wrap gap-1.5">
+                {area && <Chip>{area}</Chip>}
+                {fields.length > 1 && fields.map((x) => <Chip>{x.name}</Chip>)}
+              </div>
+            </div>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <a class={btn("primary")} href={mapsUrl(f)} target="_blank" rel="noopener">
+              <Icon name="route" />
+              Cómo llegar
+            </a>
+          </div>
+        </header>
+        <section class="mt-7">
+          <SectionHead title="Próximos partidos aquí" />
+          {upcoming.length ? (
+            <MatchesByDay matches={upcoming} showGroup />
+          ) : (
+            <Empty>
+              <span>No hay partidos programados en este campo.</span>
+            </Empty>
+          )}
+        </section>
+        {past.length > 0 && (
+          <section class="mt-7">
+            <SectionHead title="Ya jugados" />
+            <MatchesByDay matches={past} showGroup desc />
+          </section>
+        )}
+      </>
+    )
+  }
+  <Footer />
+</Layout>

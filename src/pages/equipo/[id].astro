@@ -1,0 +1,157 @@
+---
+import Layout from "../../layouts/Layout.astro";
+import StaleBanner from "../../components/StaleBanner.astro";
+import BackLink from "../../components/BackLink.astro";
+import Crest from "../../components/Crest.astro";
+import Chip from "../../components/Chip.astro";
+import Icon from "../../components/Icon.astro";
+import HeroBody from "../../components/HeroBody.astro";
+import FixtureRow from "../../components/FixtureRow.astro";
+import Empty from "../../components/Empty.astro";
+import Footer from "../../components/Footer.astro";
+import NotFound from "../../components/NotFound.astro";
+import SubscribeSheet from "../../components/SubscribeSheet.astro";
+import { btn } from "../../components/btn";
+import { plural } from "../../lib/view";
+import type { Match } from "../../lib/data";
+
+const v = Astro.locals.view;
+const id = Number(Astro.params.id);
+const t = /^\d+$/.test(Astro.params.id ?? "") ? v.league.teams[id] : undefined;
+if (!t) Astro.response.status = 404;
+
+type Row = { m: Match; tbd?: boolean } | { rest: number };
+const soon: Row[] = [];
+const undated: Row[] = [];
+const played: Row[] = [];
+let next: Match | undefined;
+let rest: { n: number; text: string } | null = null;
+let empty: { title: string; text: string } | null = null;
+if (t) {
+  next = v.nextMatchFor(id);
+  rest = v.restInCurrent(id, next);
+  // The current-round rest is said at the top, so it does not repeat under "Después".
+  const rests = new Set(v.restRounds(id).filter((n) => n !== rest?.n));
+  for (const r of v.league.rounds) {
+    const m = r.matches.find((x) => x.home === id || x.away === id);
+    if (m) {
+      if (m === next) continue;
+      if (v.isPast(m)) played.push({ m });
+      else if (m.date) soon.push({ m });
+      else undated.push({ m, tbd: !soon.length && !undated.length });
+    } else if (rests.has(r.n)) {
+      const st = v.roundState(r);
+      (st === "done" ? played : st === "dated" ? soon : undated).push({ rest: r.n });
+    }
+  }
+  // The first undated round is still "what comes next": keep it visible, fold the rest.
+  if (undated.length && !soon.length) soon.push(undated.shift()!);
+  if (!next) {
+    const all = v.teamMatches(id);
+    if (all.every(v.isPast)) empty = { title: "Temporada terminada", text: "Ya se jugaron todos sus partidos." };
+    else if (rest) {
+      const after = all.filter((m) => !v.isPast(m) && m.round > rest!.n).sort((a, b) => a.round - b.round)[0];
+      empty = { title: rest.text, text: after ? `Su siguiente partido, J${after.round}, aún no tiene fecha.` : "No le quedan más partidos esta temporada." };
+    } else empty = { title: "Próximo partido sin fecha", text: "La liga todavía no ha publicado el horario." };
+  }
+}
+// The fold counts matches only, like "N partidos aún sin fecha" on Inicio; rest rows ride along.
+const undatedMatches = undated.filter((r) => "m" in r).length;
+const folds = [
+  { title: "Sin fecha todavía", count: undatedMatches, label: plural(undatedMatches, "partido", "partidos"), rows: undated },
+  { title: "Jugados", count: played.length, label: undefined, rows: played },
+];
+const g = t ? v.group(t.group) : undefined;
+---
+
+<Layout title={t ? t.name : "No encontrado"}>
+  <StaleBanner />
+  {
+    !t ? (
+      <NotFound message="Ese equipo no está en esta liga." />
+    ) : (
+      <>
+        <BackLink href="/equipos" label="Equipos" />
+        <header class="flex flex-col items-start gap-3.5 pt-2 pb-1">
+          <div class="flex w-full min-w-0 items-start gap-3.5">
+            <Crest id={id} size="xl" eager class="mt-0.5" />
+            <div class="min-w-0">
+              <h1 tabindex="-1" class="text-[clamp(26px,7vw,36px)] font-[750] [overflow-wrap:anywhere]">
+                {t.name}
+              </h1>
+              <div class="mt-1 flex flex-wrap gap-1.5">
+                <Chip>{g?.name ?? ""}</Chip>
+                {id === v.mine && <Chip tone="sun">Mi equipo</Chip>}
+              </div>
+            </div>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button class={btn("primary")} type="button" data-open-sheet="sheet-subscribe">
+              <Icon name="calendar" />
+              Añadir al calendario
+            </button>
+            {id !== v.mine && (
+              <form method="post" action="/mi-equipo" data-pick-form class="contents">
+                <input type="hidden" name="next" value={Astro.url.pathname} />
+                <button class={btn("ghost")} type="submit" name="team" value={id} data-name={t.short}>
+                  <Icon name="star" />
+                  Es mi equipo
+                </button>
+              </form>
+            )}
+          </div>
+        </header>
+
+        {next ? (
+          <article class="card relative mt-7 flex flex-col gap-4 overflow-hidden p-[18px]">
+            {rest && (
+              <p class="flex items-center gap-2 font-semibold text-sun-ink">
+                <Icon name="calendar" class="size-[18px]" />
+                <span>{rest.text}.</span>
+              </p>
+            )}
+            <div class:list={["flex flex-col gap-4", rest && "border-t border-line pt-3.5"]}>
+              <HeroBody m={next} linkMatch eyebrow="Próximo" />
+            </div>
+          </article>
+        ) : (
+          empty && (
+            <Empty title={empty.title} class="mt-7">
+              <span>{empty.text}</span>
+            </Empty>
+          )
+        )}
+
+        {soon.length > 0 && (
+          <section class="mt-7">
+            <div class="mb-2.5">
+              <h2 class="text-[21px] font-bold">Después</h2>
+            </div>
+            <div class="list-card">
+              {soon.map((r) => ("m" in r ? <FixtureRow m={r.m} team={id} tbd={r.tbd} /> : <FixtureRow team={id} rest={r.rest} />))}
+            </div>
+          </section>
+        )}
+
+        {folds.map(
+          (f) =>
+            f.rows.length > 0 && (
+              <details class="fold mt-7">
+                <summary class="mb-1.5 flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 rounded-[10px]">
+                  <h2 class="flex items-center gap-2 text-[21px] font-bold">
+                    {f.title} <Chip aria-label={f.label}>{f.count}</Chip>
+                  </h2>
+                  <Icon name="chev" class="chev size-[18px] text-muted" />
+                </summary>
+                <div class="list-card">
+                  {f.rows.map((r) => ("m" in r ? <FixtureRow m={r.m} team={id} tbd={r.tbd} /> : <FixtureRow team={id} rest={r.rest} />))}
+                </div>
+              </details>
+            ),
+        )}
+      </>
+    )
+  }
+  <Footer />
+  {t && <SubscribeSheet team={id} slot="overlays" />}
+</Layout>

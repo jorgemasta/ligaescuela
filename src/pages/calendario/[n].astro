@@ -1,0 +1,6 @@
+---
+import CalendarView from "../../components/CalendarView.astro";
+const n = /^\d+$/.test(Astro.params.n ?? "") ? Number(Astro.params.n) : -1;
+---
+
+<CalendarView n={n} />

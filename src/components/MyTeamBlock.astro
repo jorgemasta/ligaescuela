@@ -1,0 +1,84 @@
+---
+import { byKickoff, plural } from "../lib/view";
+import Crest from "./Crest.astro";
+import Icon from "./Icon.astro";
+import HeroBody from "./HeroBody.astro";
+import FixtureRow from "./FixtureRow.astro";
+import SectionHead from "./SectionHead.astro";
+import { btn } from "./btn";
+
+interface Props {
+  id: number;
+}
+const { id } = Astro.props;
+const v = Astro.locals.view;
+const t = v.league.teams[id];
+const next = v.nextMatchFor(id);
+const all = v.teamMatches(id);
+const upcoming = all
+  .filter((m) => m.date && !v.isPast(m) && m !== next)
+  .sort(byKickoff)
+  .slice(0, 3);
+const pending = all.filter((m) => !m.date).length;
+const rest = v.restInCurrent(id, next);
+const over = !next && all.length > 0 && all.every(v.isPast);
+const divider = "border-t border-line pt-3.5";
+---
+
+<section aria-labelledby="mine-title">
+  <article class="card relative flex flex-col gap-4 overflow-hidden p-[18px]">
+    <div class="-mt-1 -mb-0.5 flex items-center gap-2.5">
+      <Crest id={id} eager />
+      <a id="mine-title" href={`/equipo/${id}`} class="min-w-0 flex-1 py-1.5 font-display text-base/[1.2] font-bold tracking-[-0.01em] break-words text-balance">
+        {t.name}
+      </a>
+      <a href="/?elegir" class:list={[btn("ghost", "sm"), "max-xs:px-[11px]"]} data-change-team aria-label="Cambiar de equipo">
+        <Icon name="swap" />
+        <span class="max-xs:hidden">Cambiar</span>
+      </a>
+    </div>
+    {
+      rest && (
+        <p class:list={["flex items-center gap-2 font-semibold text-sun-ink", divider]}>
+          <Icon name="calendar" class="size-[18px]" />
+          <span>{rest.text}.</span>
+        </p>
+      )
+    }
+    {
+      next ? (
+        <div class:list={["flex flex-col gap-4", divider]}>
+          <HeroBody m={next} linkMatch subscribe={id} eyebrow="Próximo" />
+        </div>
+      ) : (
+        <div class:list={["flex flex-col gap-1 pb-0.5 text-muted", divider]}>
+          <strong class="font-display text-xl/[1.2] font-bold text-ink">{over ? "Temporada terminada" : "Próximo partido sin fecha"}</strong>
+          <span>{over ? "Ya se jugaron todos sus partidos." : "La liga todavía no ha publicado el horario."}</span>
+        </div>
+      )
+    }
+  </article>
+  {
+    upcoming.length > 0 && (
+      <div class="mt-7">
+        <SectionHead title="Después" href={`/equipo/${id}`} link="Calendario completo" />
+        <div class="list-card">
+          {upcoming.map((m) => (
+            <FixtureRow m={m} team={id} />
+          ))}
+        </div>
+      </div>
+    )
+  }
+  {
+    pending > 0 && (
+      <p class="mx-1 mt-3.5 text-sm text-muted">
+        {upcoming.length ? "Y " : ""}
+        {plural(pending, "partido", "partidos")} {upcoming.length ? "más " : ""}aún sin fecha.{" "}
+        <a class="font-semibold text-accent" href={`/equipo/${id}`}>
+          Ver su calendario
+        </a>
+      </p>
+    )
+  }
+</section>

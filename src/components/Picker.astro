@@ -1,0 +1,50 @@
+---
+// Pick "my team". A plain form: works without JS (POST /mi-equipo); with JS it updates in place.
+import Crest from "./Crest.astro";
+import { btn } from "./btn";
+const v = Astro.locals.view;
+const mine = v.mine;
+const back = Astro.url.pathname;
+---
+
+<section class="card px-3.5 pt-[18px] pb-3.5" aria-labelledby="pick-title">
+  <div class="px-1 pb-3.5">
+    <h2 id="pick-title" tabindex="-1" class="text-2xl font-[750]">¿Cuál es tu equipo?</h2>
+    <p class="mt-1 text-muted">Te enseñamos primero sus partidos. Se guarda solo en este dispositivo.</p>
+  </div>
+  <form method="post" action="/mi-equipo" data-pick-form>
+    <input type="hidden" name="next" value={back} />
+    {
+      v.league.groups.map((g) => (
+        <div class="mt-4 first-of-type:mt-0">
+          <h3 class="px-1 pb-2 font-sans text-xs leading-none font-[650] tracking-[0.06em] text-muted uppercase">{g.name}</h3>
+          <div class="grid grid-cols-[repeat(auto-fill,minmax(150px,1fr))] gap-1.5">
+            {g.teams.map((id) => (
+              <button
+                type="submit"
+                name="team"
+                value={id}
+                data-name={v.league.teams[id].short}
+                aria-pressed={id === mine ? "true" : "false"}
+                class="press flex min-h-[52px] items-center gap-2 rounded-xl bg-surface-2 p-2 text-left text-sm/[1.2] font-semibold hover:bg-[color-mix(in_srgb,var(--surface-2)_80%,var(--ink)_6%)] aria-pressed:bg-sun-soft aria-pressed:shadow-[inset_0_0_0_1.5px_var(--sun)]"
+              >
+                <Crest id={id} size="pick" />
+                {/* break-word keeps the no-break space before A/B, so the letter never sits alone. */}
+                <span class="min-w-0 tracking-[-0.01em] break-words text-balance">{v.league.teams[id].name}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+      ))
+    }
+  </form>
+  {
+    mine && (
+      <div class="mt-3.5 flex">
+        <a class={btn("ghost")} href="/">
+          Cancelar
+        </a>
+      </div>
+    )
+  }
+</section>

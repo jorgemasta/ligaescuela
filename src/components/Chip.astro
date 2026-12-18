@@ -1,0 +1,19 @@
+---
+interface Props {
+  tone?: "plain" | "accent" | "sun";
+  class?: string;
+  [key: string]: unknown;
+}
+const { tone = "plain", class: cls, ...rest } = Astro.props;
+---
+
+<span
+  class:list={[
+    "inline-flex h-[22px] items-center gap-1 rounded-full px-2 text-xs font-[650] whitespace-nowrap",
+    tone === "plain" && "bg-surface-2 text-ink-2",
+    tone === "accent" && "bg-accent-soft text-accent",
+    tone === "sun" && "bg-sun-soft text-sun-ink",
+    cls,
+  ]}
+  {...rest}><slot /></span
+>

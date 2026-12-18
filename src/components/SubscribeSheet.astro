@@ -1,0 +1,38 @@
+---
+// "Add to calendar" sheet for one team. Server-rendered closed; [data-open-sheet] opens it.
+import Icon from "./Icon.astro";
+import { btn } from "./btn";
+interface Props {
+  team: number;
+}
+const { team } = Astro.props;
+const t = Astro.locals.view.league.teams[team];
+const path = `/cal/equipo/${team}.ics`;
+const webcal = `webcal://${Astro.url.host}${path}`;
+const google = `https://calendar.google.com/calendar/render?cid=${encodeURIComponent(webcal)}`;
+const opt =
+  "flex min-h-14 items-center gap-3 rounded-[14px] bg-surface-2 px-3.5 py-3 font-semibold transition-transform duration-160 ease-out active:scale-98 [&>svg]:size-[22px] [&>svg]:text-accent";
+const small = "block text-[13px] font-medium text-ink-2";
+---
+
+<dialog class="sheet" id="sheet-subscribe" aria-labelledby="sheet-title">
+  {/* Safe-area padding lives inside, so a tap beside the home indicator is not a backdrop tap. */}
+  <div class="flex flex-col gap-3 px-[18px] pt-5 pb-[calc(18px+env(safe-area-inset-bottom,0px))]">
+    {/* Focus the title, not the first option: one stray tap must not launch a calendar app. */}
+    <h2 id="sheet-title" tabindex="-1" autofocus class="text-[22px] font-[750] outline-none">Partidos de {t.name} en tu calendario</h2>
+    <p class="text-[15px] text-muted">Se añaden todos y se actualizan solos cuando la liga publica o cambia un horario.</p>
+    <a class={opt} href={webcal} data-astro-prefetch="false">
+      <Icon name="apple" /><span>iPhone, iPad o Mac<small class={small}>Calendario de Apple</small></span>
+    </a>
+    <a class={opt} href={google} target="_blank" rel="noopener">
+      <Icon name="google" /><span>Google Calendar<small class={small}>Desde el ordenador; el móvil Android se sincroniza solo</small></span>
+    </a>
+    <a class={opt} href={path} data-copy={`${Astro.url.origin}${path}`} data-astro-prefetch="false">
+      <Icon name="link" /><span>Copiar enlace<small class={small}>Para pegarlo en Google Calendar → Otros calendarios → Desde URL</small></span>
+    </a>
+    <a class={opt} href={path} download={`${t.short}.ics`} data-astro-prefetch="false">
+      <Icon name="download" /><span>Descargar archivo .ics<small class={small}>Outlook u otras apps (no se actualiza solo)</small></span>
+    </a>
+    <button class={btn("ghost")} type="button" data-close-sheet>Cerrar</button>
+  </div>
+</dialog>

@@ -1,0 +1,122 @@
+---
+import "../styles/global.css";
+import Icon from "../components/Icon.astro";
+import type { IconName } from "../components/icons";
+
+interface Props {
+  title?: string | null;
+}
+const { title } = Astro.props;
+const fullTitle = title ? `${title} · Liga Minipre Escuela` : "Liga Miniprebenjamín Escuela";
+const path = Astro.url.pathname.replace(/\/+$/, "") || "/";
+const v = Astro.locals.view;
+
+const NAV: { href: string; label: string; icon: IconName; match: (p: string) => boolean }[] = [
+  { href: "/", label: "Inicio", icon: "home", match: (p) => p === "/" },
+  { href: "/calendario", label: "Calendario", icon: "calendar", match: (p) => p.startsWith("/calendario") || p.startsWith("/partido") },
+  { href: "/equipos", label: "Equipos", icon: "shield", match: (p) => p.startsWith("/equipo") },
+  { href: "/campos", label: "Campos", icon: "pin", match: (p) => p.startsWith("/campo") },
+];
+const current = (n: (typeof NAV)[number]) => (n.match(path) ? "page" : undefined);
+const shell = "mx-auto w-full max-w-[calc(760px+2*var(--gutter))] safe-x";
+---
+
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>{fullTitle}</title>
+    <meta name="description" content="Calendario, horarios, campos y equipos de la liga Miniprebenjamín Escuela 2026/2027 en Gran Canaria." />
+    <meta name="theme-color" content="#f6f5f1" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0e1012" media="(prefers-color-scheme: dark)" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="apple-mobile-web-app-title" content="Liga Minis" />
+    <meta property="og:title" content={fullTitle} />
+    <meta property="og:description" content="Cuándo y dónde juega tu equipo, jornada a jornada." />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="preload" href="/fonts/bricolage-latin.woff2" as="font" type="font/woff2" crossorigin />
+    <script is:inline>
+      // Runs before the body parses, so it sees every crest load: the logo then hides the initials.
+      // A broken logo is removed and the initials stay.
+      document.addEventListener("load", (e) => { const t = e.target; if (t instanceof HTMLImageElement) t.closest(".crest")?.setAttribute("data-loaded", ""); }, true);
+      document.addEventListener("error", (e) => { const t = e.target; if (t instanceof HTMLImageElement && t.closest(".crest")) t.remove(); }, true);
+    </script>
+  </head>
+  <body data-boundaries={v.boundaries().join(",")} data-today={v.now.date}>
+    <a
+      href="#main"
+      class="absolute -top-16 left-3 z-[100] rounded-[10px] bg-ink px-3.5 py-2.5 text-bg focus:top-3">Saltar al contenido</a
+    >
+
+    <header
+      class="sticky top-0 z-20 border-b border-transparent bg-[color-mix(in_srgb,var(--bg)_86%,transparent)] pt-[env(safe-area-inset-top)] backdrop-blur-[14px] backdrop-saturate-[1.6] transition-colors duration-200 data-scrolled:border-line"
+      style="view-transition-name: top"
+      data-top
+    >
+      <div class:list={[shell, "flex h-(--top-h) items-center gap-4"]}>
+        <a href="/" class="flex min-w-0 items-center gap-2.5" aria-label="Inicio">
+          <span class="grid size-9 flex-none place-items-center overflow-hidden rounded-[10px] bg-surface shadow-card" aria-hidden="true">
+            <img src="/favicon.svg" alt="" width="36" height="36" decoding="async" class="size-full" />
+          </span>
+          <span class="flex min-w-0 flex-col">
+            <span class="font-display text-[17px] leading-[1.1] font-bold tracking-[-0.02em] whitespace-nowrap">Miniprebenjamín</span>
+            <span class="text-xs whitespace-nowrap text-muted">Escuela · 2026/27</span>
+          </span>
+        </a>
+        <nav class="ml-auto hidden gap-1 desk:flex" aria-label="Secciones">
+          {
+            NAV.map((n) => (
+              <a
+                href={n.href}
+                aria-current={current(n)}
+                class="rounded-full px-3 py-2 text-[15px] font-[550] text-muted transition-colors duration-150 hover:text-ink aria-[current=page]:bg-raised aria-[current=page]:text-ink aria-[current=page]:shadow-card"
+              >
+                {n.label}
+              </a>
+            ))
+          }
+        </nav>
+      </div>
+    </header>
+
+    <main
+      id="main"
+      tabindex="-1"
+      class:list={[shell, "pt-3 pb-[calc(var(--bottom-h)+40px+env(safe-area-inset-bottom))] outline-none desk:pb-16"]}
+    >
+      <slot />
+    </main>
+
+    <nav
+      class="fixed inset-x-0 bottom-0 z-20 grid grid-cols-4 border-t border-line bg-[color-mix(in_srgb,var(--bg)_88%,transparent)] pt-1.5 pr-[max(8px,env(safe-area-inset-right))] pb-[calc(6px+env(safe-area-inset-bottom))] pl-[max(8px,env(safe-area-inset-left))] backdrop-blur-[14px] backdrop-saturate-[1.6] desk:hidden"
+      style="view-transition-name: tabs"
+      aria-label="Secciones"
+    >
+      {
+        NAV.map((n) => (
+          <a
+            href={n.href}
+            aria-current={current(n)}
+            data-astro-prefetch="viewport"
+            class="group flex flex-col items-center gap-[3px] rounded-xl pt-1.5 pb-1 text-[11.5px] font-semibold text-muted transition-[transform,color] duration-160 ease-out select-none [-webkit-touch-callout:none] active:scale-94 aria-[current=page]:text-ink"
+          >
+            <Icon name={n.icon} class="size-6 group-aria-[current=page]:text-accent" />
+            <span>{n.label}</span>
+          </a>
+        ))
+      }
+    </nav>
+
+    <slot name="overlays" />
+
+    <script>
+      import "../scripts/app";
+    </script>
+  </body>
+</html>

@@ -1,0 +1,13 @@
+---
+import Icon from "./Icon.astro";
+const v = Astro.locals.view;
+---
+
+{
+  v.stale && (
+    <div class="mt-1 mb-3 flex items-start gap-2.5 rounded-xl bg-sun-soft px-3.5 py-3 text-sm" role="status">
+      <Icon name="bell" class="mt-px size-[18px] text-sun-ink" />
+      <span>La web oficial no responde. Datos guardados {v.dataAge()}; puede faltar algún cambio reciente.</span>
+    </div>
+  )
+}

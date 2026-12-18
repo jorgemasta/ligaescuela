@@ -1,0 +1,352 @@
+@import "tailwindcss";
+
+/* ---------- fonts ---------- */
+/* Self-hosted and preloaded, so the first visit gets Bricolage too (optional = never swaps late). */
+@font-face {
+  font-family: "Bricolage Grotesque";
+  src: url(/fonts/bricolage-latin.woff2) format("woff2");
+  font-weight: 500 800;
+  font-style: normal;
+  font-display: optional;
+}
+/* If it still misses the window, the fallback takes roughly the same room. */
+@font-face {
+  font-family: "Bricolage Fallback";
+  src: local("Arial"), local("Helvetica"), local("Liberation Sans");
+  size-adjust: 96%;
+  ascent-override: 92%;
+}
+
+/* ---------- tokens ---------- */
+:root {
+  --bg: #f6f5f1;
+  --surface: #ffffff;
+  --surface-2: #efeee9;
+  --raised: #ffffff;
+  --crest-bg: #ffffff;
+  --ink: #15171a;
+  --ink-2: #3b3f45;
+  --muted: #5f636a;
+  --line: rgba(21, 23, 26, 0.09);
+  --line-strong: rgba(21, 23, 26, 0.16);
+  --accent: #0e7a4f;
+  --accent-ink: #ffffff;
+  --accent-soft: rgba(14, 122, 79, 0.1);
+  --sun: #f5b400;
+  --sun-soft: #fff3cc;
+  --sun-ink: #6b4e00;
+  --elev: 0 1px 2px rgba(21, 23, 26, 0.05), 0 4px 16px -6px rgba(21, 23, 26, 0.1);
+  --elev-lg: 0 24px 60px -12px rgba(21, 23, 26, 0.3);
+  --crest-filter: none;
+  --top-h: 60px;
+  --bottom-h: 64px;
+  --gutter: 16px;
+  color-scheme: light dark;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0e1012;
+    --surface: #171a1d;
+    --surface-2: #1f2327;
+    --raised: #2c3237;
+    --crest-bg: #e6e8ea;
+    --ink: #eceeef;
+    --ink-2: #c9cdd1;
+    --muted: #979da3;
+    --line: rgba(255, 255, 255, 0.08);
+    --line-strong: rgba(255, 255, 255, 0.16);
+    --accent: #3dd68c;
+    --accent-ink: #06210f;
+    --accent-soft: rgba(61, 214, 140, 0.12);
+    --sun: #ffc83d;
+    --sun-soft: rgba(255, 200, 61, 0.13);
+    --sun-ink: #ffd76a;
+    --elev: 0 1px 0 rgba(255, 255, 255, 0.04) inset, 0 0 0 1px rgba(255, 255, 255, 0.06);
+    --elev-lg: 0 24px 60px -12px rgba(0, 0, 0, 0.7);
+    --crest-filter: brightness(0.94);
+  }
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-raised: var(--raised);
+  --color-crest: var(--crest-bg);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-accent: var(--accent);
+  --color-accent-ink: var(--accent-ink);
+  --color-accent-soft: var(--accent-soft);
+  --color-sun: var(--sun);
+  --color-sun-soft: var(--sun-soft);
+  --color-sun-ink: var(--sun-ink);
+  --shadow-card: var(--elev);
+  --shadow-float: var(--elev-lg);
+  --shadow-ring: 0 0 0 1px var(--line);
+}
+
+@theme {
+  --font-display: "Bricolage Grotesque", "Bricolage Fallback", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  /* Strong ease-out for anything the user triggers; drawer curve for the sheet. */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+  --radius-card: 16px;
+  --breakpoint-xs: 360px;
+  --breakpoint-desk: 880px;
+}
+
+/* Hover only where a real pointer hovers (no sticky hover after a tap). */
+@custom-variant hover {
+  @media (hover: hover) and (pointer: fine) {
+    &:hover {
+      @slot;
+    }
+  }
+}
+
+/* ---------- base ---------- */
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+    -webkit-tap-highlight-color: transparent;
+    scroll-padding-top: calc(var(--top-h) + env(safe-area-inset-top, 0px) + 12px);
+  }
+  /* No page scroll behind the open sheet. */
+  html:has(dialog[open]) {
+    overflow: hidden;
+    scrollbar-gutter: stable;
+  }
+  body {
+    @apply min-h-dvh overflow-x-hidden bg-bg font-sans text-base/[1.45] text-ink antialiased;
+  }
+  a,
+  button,
+  summary {
+    touch-action: manipulation;
+  }
+  button {
+    cursor: pointer;
+  }
+  h1,
+  h2,
+  h3 {
+    @apply font-display leading-[1.1] tracking-[-0.02em] text-balance;
+  }
+  :focus-visible {
+    @apply rounded-md outline-2 outline-offset-2 outline-accent;
+  }
+}
+
+/* ---------- shared pieces (utilities, so variants still apply) ---------- */
+@utility card {
+  @apply rounded-card bg-surface shadow-card;
+}
+/* Rows in one rounded card, hairlines between them. The card clips its rows, so focus rings go inside. */
+@utility list-card {
+  @apply flex flex-col divide-y divide-line overflow-hidden rounded-card bg-surface shadow-card;
+  & > :focus-visible {
+    outline-offset: -2px;
+    border-radius: 0;
+  }
+  & > :first-child:focus-visible {
+    border-radius: var(--radius-card) var(--radius-card) 0 0;
+  }
+  & > :last-child:focus-visible {
+    border-radius: 0 0 var(--radius-card) var(--radius-card);
+  }
+  & > :only-child:focus-visible {
+    border-radius: var(--radius-card);
+  }
+}
+/* Press feedback: quick, small, ease-out. */
+@utility press {
+  @apply transition-transform duration-160 ease-out active:scale-97;
+}
+@utility row-hover {
+  @apply transition-colors duration-150 active:bg-surface-2 hover:bg-[color-mix(in_srgb,var(--surface)_70%,var(--surface-2))];
+}
+/* Sun stripe on the left of "my team" rows. */
+@utility mine-stripe {
+  @apply relative bg-[color-mix(in_srgb,var(--sun)_8%,var(--surface))];
+  &::before {
+    content: "";
+    @apply absolute top-2.5 bottom-2.5 left-0 w-[3px] rounded-r-[3px] bg-sun;
+  }
+}
+@utility eyebrow {
+  @apply text-xs font-[650] tracking-[0.06em] text-muted uppercase;
+}
+@utility num {
+  font-variant-numeric: tabular-nums;
+}
+@utility no-scrollbar {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+@utility safe-x {
+  padding-left: max(var(--gutter), env(safe-area-inset-left));
+  padding-right: max(var(--gutter), env(safe-area-inset-right));
+}
+
+/* ---------- crest: initials under the logo, so a loading or broken crest still reads as the team ---------- */
+@layer components {
+  .crest {
+    --s: 28px;
+    @apply relative grid size-(--s) flex-none place-items-center overflow-hidden bg-crest font-display leading-none font-bold tracking-[-0.02em] text-[#4a4f56] shadow-ring;
+    border-radius: calc(var(--s) * 0.28);
+    font-size: calc(var(--s) * 0.34);
+  }
+  .crest[data-loaded] {
+    color: transparent;
+  }
+  .crest img {
+    @apply absolute inset-[7%] size-[86%] object-contain;
+    filter: var(--crest-filter);
+  }
+
+  /* Segmented control: equal-width segments, so the thumb only ever needs a transform to slide. */
+  .segmented-thumb {
+    width: calc((100% - 6px) / var(--n, 3));
+    transform: translateX(calc(var(--i, 0) * 100%));
+    transition: transform 200ms var(--ease-out);
+  }
+
+  /* Collapsible fixture groups */
+  .fold > summary::-webkit-details-marker {
+    display: none;
+  }
+  .fold > summary .chev {
+    transform: rotate(90deg);
+    transition: transform 200ms var(--ease-out);
+  }
+  .fold[open] > summary .chev {
+    transform: rotate(-90deg);
+  }
+
+  /* Round strip: edge fade, snap, wheel-friendly on desktop. */
+  .strip {
+    mask-image: linear-gradient(90deg, transparent, #000 var(--gutter), #000 calc(100% - var(--gutter)), transparent);
+    scroll-padding: 0 var(--gutter);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .strip {
+      scrollbar-width: thin;
+      padding-bottom: 6px;
+    }
+  }
+
+  /* ---------- sheet (dialog) ---------- */
+  .sheet {
+    @apply m-auto mb-0 max-h-[min(85dvh,720px)] w-full max-w-[520px] overflow-auto overscroll-contain rounded-t-[20px] border-0 bg-surface p-0 text-ink shadow-float sm:mb-auto sm:rounded-[20px];
+    transition:
+      transform 340ms var(--ease-drawer),
+      opacity 340ms var(--ease-drawer),
+      overlay 340ms allow-discrete,
+      display 340ms allow-discrete;
+  }
+  .sheet:not([open]) {
+    transform: translateY(100%);
+    transition-duration: 220ms;
+  }
+  @starting-style {
+    .sheet[open] {
+      transform: translateY(100%);
+    }
+  }
+  .sheet::backdrop {
+    background: rgb(0 0 0 / 0.4);
+    transition:
+      opacity 300ms ease,
+      overlay 300ms allow-discrete,
+      display 300ms allow-discrete;
+  }
+  .sheet:not([open])::backdrop {
+    opacity: 0;
+    transition-duration: 200ms;
+  }
+  @starting-style {
+    .sheet[open]::backdrop {
+      opacity: 0;
+    }
+  }
+  @media (min-width: 640px) {
+    .sheet:not([open]) {
+      transform: scale(0.96);
+      opacity: 0;
+    }
+    @starting-style {
+      .sheet[open] {
+        transform: scale(0.96);
+        opacity: 0;
+      }
+    }
+  }
+
+  /* ---------- toast: centred with margins, so motion never moves it sideways ---------- */
+  .toast {
+    @apply fixed inset-x-4 z-50 mx-auto flex min-h-11 w-fit max-w-[480px] items-center gap-3 rounded-[14px] bg-ink py-2.5 pr-2.5 pl-4 text-sm/[1.3] font-semibold text-bg shadow-float desk:bottom-6;
+    bottom: calc(var(--bottom-h) + 16px + env(safe-area-inset-bottom));
+    transition:
+      transform 400ms ease,
+      opacity 400ms ease;
+  }
+  .toast:not(:has(button)) {
+    @apply pr-4 text-center;
+  }
+  @starting-style {
+    .toast {
+      transform: translateY(16px);
+      opacity: 0;
+    }
+  }
+  .toast[data-leaving] {
+    transform: translateY(8px);
+    opacity: 0;
+    transition-duration: 200ms;
+  }
+}
+
+/* Page-to-page: a short crossfade of the content only; header and tab bar stay put. */
+@view-transition {
+  navigation: auto;
+}
+::view-transition-group(root) {
+  animation-duration: 160ms;
+}
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-timing-function: var(--ease-out);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-property: opacity, background-color, color !important;
+  }
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+  .sheet:not([open]),
+  .toast,
+  .toast[data-leaving] {
+    transform: none;
+  }
+  @starting-style {
+    .sheet[open],
+    .toast {
+      transform: none !important;
+    }
+  }
+}

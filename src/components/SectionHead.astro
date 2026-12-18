@@ -1,0 +1,21 @@
+---
+interface Props {
+  title: string;
+  href?: string;
+  link?: string;
+  id?: string;
+}
+const { title, href, link, id } = Astro.props;
+---
+
+<div class="mb-2.5 flex items-baseline justify-between gap-3">
+  <h2 id={id} class="text-[21px] font-bold">{title}</h2>
+  {
+    href && (
+      <a href={href} class="-my-3 py-3 text-sm font-semibold whitespace-nowrap text-accent transition-opacity active:opacity-60">
+        {link}
+      </a>
+    )
+  }
+  <slot />
+</div>

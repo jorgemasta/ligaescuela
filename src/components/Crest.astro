@@ -1,0 +1,29 @@
+---
+// Initials are the tile's text; the logo covers them once it has loaded (see Layout's inline script).
+interface Props {
+  id: number;
+  size?: "sm" | "pick" | "md" | "lg" | "xl";
+  eager?: boolean;
+  class?: string;
+}
+const { id, size = "md", eager = false, class: cls } = Astro.props;
+const t = Astro.locals.view.league.teams[id];
+const px = { sm: 22, pick: 24, md: 28, lg: 56, xl: 72 }[size];
+---
+
+<span class:list={["crest", cls]} style={`--s:${px}px`} aria-hidden="true">
+  {t ? t.initials : "?"}
+  {
+    t?.logo && (
+      <img
+        src={`/logo/${t.id}`}
+        alt=""
+        width={px}
+        height={px}
+        decoding="async"
+        loading={eager ? undefined : "lazy"}
+        fetchpriority={eager ? "high" : undefined}
+      />
+    )
+  }
+</span>

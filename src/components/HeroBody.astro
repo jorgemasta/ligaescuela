@@ -1,0 +1,179 @@
+---
+// When / who / where / actions for one match. Used by Inicio (my team), the team page and the match page.
+import type { Match } from "../lib/data";
+import { dayLabel, mapsUrl } from "../lib/view";
+import Crest from "./Crest.astro";
+import Chip from "./Chip.astro";
+import Icon from "./Icon.astro";
+import { btn } from "./btn";
+
+interface Props {
+  m: Match;
+  heading?: "h1" | "h2";
+  linkMatch?: boolean; // teams open the match page (Inicio, team page) instead of each team (match page)
+  subscribe?: number | null; // team id for the "Añadir al calendario" sheet
+  eyebrow?: string | null;
+}
+const { m, heading = "h2", linkMatch = false, subscribe = null, eyebrow = null } = Astro.props;
+const v = Astro.locals.view;
+const mine = v.mine;
+const field = v.field(m.field);
+const g = v.group(m.group);
+const live = v.isLive(m);
+const past = v.isPast(m);
+const rel = m.date ? v.relDay(m.date) : null;
+const cd = m.date && !past && !live ? v.countdown(m.date) : null;
+const day = !m.date
+  ? "Fecha por confirmar"
+  : rel && !past
+    ? `${rel} · ${dayLabel(m.date, { short: true }).toLowerCase()}`
+    : dayLabel(m.date, { long: true });
+const H = heading;
+const vsLabel = `${v.teamName(m.home)} contra ${v.teamName(m.away)}`;
+
+const shareText = [
+  `J${m.round} · ${v.teamName(m.home)} – ${v.teamName(m.away)}`,
+  m.date ? `${dayLabel(m.date, { long: true })}${m.time ? ` · ${m.time} (hora canaria)` : ""}` : "Fecha por confirmar",
+  field ? `Campo: ${field.name}` : null,
+]
+  .filter(Boolean)
+  .join("\n");
+
+const sides = [
+  { id: m.home, role: "Local" },
+  { id: m.away, role: "Visitante" },
+];
+const sideCls = (id: number) =>
+  `flex min-w-0 flex-col items-center gap-2 text-center transition-transform duration-160 ease-out ${linkMatch ? "group-active:scale-97" : "active:scale-97"}`;
+const nameCls = (id: number) =>
+  `max-w-full font-display text-[15px]/[1.2] tracking-[-0.01em] break-words text-balance ${id === mine ? "font-extrabold" : "font-[650]"}`;
+---
+
+<div class="flex items-center justify-between gap-3">
+  {/* Live: the chip says "Jugándose ahora", so the eyebrow shrinks to the round. */}
+  <span class="eyebrow min-w-0 flex-auto truncate">{live ? "" : `${eyebrow ?? g?.name ?? ""} · `}J{m.round}</span>
+  <div class="flex flex-none items-center gap-2">
+    {live && <Chip tone="accent">Jugándose ahora</Chip>}
+    {
+      !live && past && (
+        <Chip tone="accent">
+          <Icon name="check" class="size-3" />
+          Jugado
+        </Chip>
+      )
+    }
+    {!live && !past && cd && cd !== rel && <Chip tone="sun">{cd}</Chip>}
+    <button
+      type="button"
+      class="press relative grid size-9 place-items-center rounded-[10px] bg-surface-2 after:absolute after:-inset-1"
+      aria-label="Compartir partido"
+      data-share
+      data-share-title={`${v.teamShort(m.home)} – ${v.teamShort(m.away)}`}
+      data-share-text={shareText}
+      data-share-url={`/partido/${m.id}`}
+    >
+      <Icon name="share" class="size-[18px]" />
+    </button>
+  </div>
+</div>
+
+{/* Day on one line, the time big underneath: the time is what parents scan for. */}
+<H class="flex flex-col gap-1" tabindex={heading === "h1" ? -1 : undefined}>
+  {heading === "h1" && <span class="sr-only">{vsLabel}, </span>}
+  <span class="font-display text-[clamp(18px,5vw,22px)]/[1.15] font-[650] tracking-[-0.015em]">{day}</span>
+  {
+    m.date &&
+      (m.time ? (
+        <span class="font-display text-[44px] leading-none font-[750] tracking-[-0.03em] text-accent">{m.time}</span>
+      ) : (
+        <span class="font-display text-xl leading-none font-[750] tracking-[-0.01em] text-muted">Hora por confirmar</span>
+      ))
+  }
+</H>
+
+{
+  linkMatch ? (
+    <a
+      href={`/partido/${m.id}`}
+      class="group grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-start gap-2 py-1"
+      aria-label={`Ver el partido ${vsLabel}`}
+    >
+      {sides.map((s, i) => (
+        <>
+          {i === 1 && <span class="-mt-[22px] self-center font-display text-[13px] leading-none font-bold tracking-[0.04em] text-muted">VS</span>}
+          <div class={sideCls(s.id)}>
+            <Crest id={s.id} size="xl" eager />
+            <span class={nameCls(s.id)}>{v.teamName(s.id)}</span>
+            <span class="text-xs font-semibold text-muted">{s.role}</span>
+          </div>
+        </>
+      ))}
+    </a>
+  ) : (
+    <div class="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-start gap-2 py-1">
+      {sides.map((s, i) => (
+        <>
+          {i === 1 && <span class="-mt-[22px] self-center font-display text-[13px] leading-none font-bold tracking-[0.04em] text-muted">VS</span>}
+          <a href={`/equipo/${s.id}`} class={sideCls(s.id)}>
+            <Crest id={s.id} size="xl" eager />
+            <span class={nameCls(s.id)}>{v.teamName(s.id)}</span>
+            <span class="text-xs font-semibold text-muted">{s.role}</span>
+          </a>
+        </>
+      ))}
+    </div>
+  )
+}
+
+{
+  field ? (
+    <a
+      href={`/campo/${field.id}`}
+      class="flex items-start gap-2.5 rounded-xl bg-surface-2 px-3.5 py-3 transition-colors duration-150 hover:bg-[color-mix(in_srgb,var(--surface-2)_90%,var(--ink)_5%)] active:bg-[color-mix(in_srgb,var(--surface-2)_85%,var(--ink)_8%)]"
+    >
+      <Icon name="pin" class="mt-px size-[18px] text-accent" />
+      <div class="min-w-0 flex-1">
+        <strong class="block font-[650] break-words">{field.name}</strong>
+        {field.area && <span class="text-sm text-ink-2">{field.area}</span>}
+      </div>
+      <Icon name="chev" class="size-4 self-center text-muted" />
+    </a>
+  ) : (
+    <div class="flex items-start gap-2.5 rounded-xl bg-surface-2 px-3.5 py-3">
+      <Icon name="pin" class="mt-px size-[18px] text-accent" />
+      <div class="min-w-0 flex-1">
+        <strong class="block font-[650]">Campo por confirmar</strong>
+        <span class="text-sm text-ink-2">Se publica junto con el horario.</span>
+      </div>
+    </div>
+  )
+}
+
+{
+  ((field && !past) || subscribe || (!linkMatch && m.date && m.time && !past)) && (
+    <div class="flex flex-wrap gap-2 [&>*]:min-w-max [&>*]:flex-1">
+      {field && !past && (
+        <a class={btn("primary")} href={mapsUrl(field)} target="_blank" rel="noopener">
+          <Icon name="route" />
+          Cómo llegar
+        </a>
+      )}
+      {subscribe ? (
+        <button class={btn()} type="button" data-open-sheet="sheet-subscribe">
+          <Icon name="calendar" />
+          Añadir al calendario
+        </button>
+      ) : (
+        !linkMatch &&
+        m.date &&
+        m.time &&
+        !past && (
+          <a class={btn()} href={`/cal/partido/${m.id}.ics`} data-astro-prefetch="false">
+            <Icon name="calendar" />
+            Guardar este partido
+          </a>
+        )
+      )}
+    </div>
+  )
+}

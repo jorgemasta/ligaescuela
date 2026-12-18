@@ -1,0 +1,17 @@
+---
+import Icon from "./Icon.astro";
+interface Props {
+  href: string;
+  label: string;
+}
+const { href, label } = Astro.props;
+---
+
+<a
+  href={href}
+  data-back
+  class="-mt-0.5 -ml-1 inline-flex items-center gap-1 rounded-[10px] py-2.5 pr-2 pl-1 text-[15px] font-semibold text-accent transition-opacity active:opacity-60"
+>
+  <Icon name="back" class="size-[18px]" />
+  {label}
+</a>

@@ -1,0 +1,162 @@
+---
+import Layout from "../layouts/Layout.astro";
+import StaleBanner from "./StaleBanner.astro";
+import MatchesByDay from "./MatchesByDay.astro";
+import Crest from "./Crest.astro";
+import Icon from "./Icon.astro";
+import Empty from "./Empty.astro";
+import Footer from "./Footer.astro";
+import NotFound from "./NotFound.astro";
+import { GROUP_COOKIE, rangeLabel, shortMonth } from "../lib/view";
+
+interface Props {
+  n: number | null;
+}
+const v = Astro.locals.view;
+const rounds = v.league.rounds;
+const cur = rounds.length ? v.currentRound() : 0;
+const n = Astro.props.n ?? cur;
+const round = rounds.find((r) => r.n === n);
+if (rounds.length && !round) Astro.response.status = 404;
+
+// Group: ?grupo= (no-JS links) wins and is remembered; else the remembered one; else all.
+const valid = (x: string | undefined) => (v.league.groups.some((g) => String(g.id) === x) ? Number(x) : 0);
+const q = Astro.url.searchParams.get("grupo");
+let group = valid(Astro.cookies.get(GROUP_COOKIE)?.value);
+if (q != null) {
+  group = valid(q);
+  if (group) Astro.cookies.set(GROUP_COOKIE, String(group), { path: "/", maxAge: 31536000, sameSite: "lax" });
+  else Astro.cookies.delete(GROUP_COOKIE, { path: "/" });
+}
+const seg = [{ id: 0, label: "Todos" }, ...v.league.groups.map((g) => ({ id: g.id, label: g.name }))];
+const idx = Math.max(0, seg.findIndex((s) => s.id === group));
+const first = rounds[0]?.n ?? 0;
+const last = rounds[rounds.length - 1]?.n ?? 0;
+const subtitle = (gid: number) => {
+  if (!round) return "";
+  const nextTag = round.n === cur && v.roundState(round) !== "done" ? " · próxima" : "";
+  return `${rangeLabel(v.roundDates(round, gid))}${nextTag}`;
+};
+const iconBtn =
+  "grid size-11 flex-none place-items-center rounded-xl bg-surface shadow-card transition-[transform,opacity] duration-160 ease-out active:scale-94 aria-disabled:pointer-events-none aria-disabled:opacity-35";
+---
+
+<Layout title={round ? `Jornada ${n}` : rounds.length ? "No encontrado" : "Calendario"}>
+  <StaleBanner />
+  {
+    !rounds.length ? (
+      <>
+        <h1 class="pt-3 pb-[18px] text-[clamp(28px,7vw,40px)] font-[750]" tabindex="-1">
+          Calendario
+        </h1>
+        <Empty title="Calendario aún no publicado">
+          <span>La liga todavía no ha publicado las jornadas.</span>
+        </Empty>
+      </>
+    ) : !round ? (
+      <NotFound message="Esa jornada no existe." />
+    ) : (
+      <>
+        <div class="flex flex-col gap-2.5 pt-1">
+          <div class="flex items-center gap-2">
+            <a class={iconBtn} href={`/calendario/${n - 1}`} aria-label="Jornada anterior" aria-disabled={n <= first ? "true" : undefined} tabindex={n <= first ? -1 : undefined}>
+              <Icon name="back" />
+            </a>
+            <div class="min-w-0 flex-1 text-center">
+              <h1 tabindex="-1" class="block text-xl leading-[1.1] font-[750]">
+                Jornada {n}
+              </h1>
+              <span class="text-[13px] text-muted" data-round-sub {...Object.fromEntries(seg.map((s) => [`data-g${s.id}`, subtitle(s.id)]))}>
+                {subtitle(group)}
+              </span>
+            </div>
+            <a class={iconBtn} href={`/calendario/${n + 1}`} aria-label="Jornada siguiente" aria-disabled={n >= last ? "true" : undefined} tabindex={n >= last ? -1 : undefined}>
+              <Icon name="chev" />
+            </a>
+          </div>
+
+          <nav
+            class="strip no-scrollbar -mx-(--gutter) flex snap-x snap-proximity gap-1.5 overflow-x-auto overscroll-x-contain px-(--gutter) py-0.5"
+            aria-label="Jornadas"
+            data-strip
+          >
+            {rounds.map((r) => {
+              const d = v.roundDates(r);
+              const st = v.roundState(r);
+              return (
+                <a
+                  href={`/calendario/${r.n}`}
+                  aria-current={r.n === n ? "page" : undefined}
+                  aria-label={`Jornada ${r.n}${d.length ? `, ${rangeLabel(d)}` : ", sin fecha"}`}
+                  class:list={[
+                    "group flex w-[52px] flex-none snap-center flex-col items-center gap-px rounded-xl bg-surface pt-[7px] pb-1.5 shadow-ring transition-[transform,background-color] duration-160 ease-out active:scale-95 aria-[current=page]:bg-ink aria-[current=page]:shadow-none",
+                    r.n === cur && "shadow-[inset_0_0_0_1.5px_var(--accent)]",
+                  ]}
+                >
+                  <strong class:list={["num font-display text-base/[1.1] font-bold group-aria-[current=page]:text-bg", st === "done" && "text-muted"]}>{r.n}</strong>
+                  <span class="text-[10.5px] whitespace-nowrap text-muted group-aria-[current=page]:text-bg">{d.length ? shortMonth(d[0]) : "—"}</span>
+                </a>
+              );
+            })}
+          </nav>
+
+          <div class="flex flex-wrap items-center justify-between gap-2.5">
+            <div
+              class="relative inline-grid max-w-[360px] flex-1 auto-cols-fr grid-flow-col rounded-xl bg-surface-2 p-[3px]"
+              role="group"
+              aria-label="Grupo"
+              data-segmented
+              style={`--n:${seg.length};--i:${idx}`}
+            >
+              <span
+                class="segmented-thumb absolute inset-y-[3px] left-[3px] z-0 rounded-[9px] bg-raised shadow-[0_1px_2px_rgba(0,0,0,0.18),inset_0_1px_0_rgba(255,255,255,0.06)]"
+                aria-hidden="true"
+              />
+              {seg.map((s) => (
+                <a
+                  href={`?grupo=${s.id}`}
+                  data-group={s.id}
+                  data-astro-prefetch="false"
+                  aria-current={s.id === group ? "true" : undefined}
+                  class="relative z-[1] grid min-h-10 place-items-center rounded-[9px] px-3.5 text-sm font-semibold whitespace-nowrap text-muted transition-colors duration-150 aria-[current=true]:text-ink"
+                >
+                  {s.label}
+                </a>
+              ))}
+            </div>
+          </div>
+        </div>
+
+        <div class="mt-3.5">
+          {seg.map((s) => {
+            const matches = round.matches.filter((m) => !s.id || m.group === s.id);
+            const rests = round.rests.filter((x) => !s.id || x.group === s.id);
+            return (
+              <div data-panel={s.id} hidden={s.id !== group}>
+                {matches.length ? (
+                  <MatchesByDay matches={matches} showGroup={!s.id} level={2} />
+                ) : (
+                  <Empty title="Sin partidos" />
+                )}
+                {rests.length > 0 && (
+                  <section class="mt-[18px]">
+                    <h2 class="px-1 pb-2 text-sm font-[650] text-ink-2">Descansan</h2>
+                    <div class="list-card">
+                      {rests.map((x) => (
+                        <a href={`/equipo/${x.team}`} class="row-hover flex items-center gap-2.5 px-3.5 py-3 text-sm text-muted">
+                          <Crest id={x.team} size="sm" />
+                          <strong class="font-semibold text-ink-2">{v.teamName(x.team)}</strong>
+                        </a>
+                      ))}
+                    </div>
+                  </section>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      </>
+    )
+  }
+  <Footer />
+</Layout>

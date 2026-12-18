@@ -1,0 +1,77 @@
+---
+import Layout from "../layouts/Layout.astro";
+import StaleBanner from "../components/StaleBanner.astro";
+import Icon from "../components/Icon.astro";
+import Footer from "../components/Footer.astro";
+import { byKickoff, dayLabel, plural, venueName } from "../lib/view";
+import type { Field, Match } from "../lib/data";
+
+const v = Astro.locals.view;
+const counts = new Map<number, number>();
+for (const m of v.allMatches()) if (m.field) counts.set(m.field, (counts.get(m.field) || 0) + 1);
+// One row per venue: "El Batán 1" and "El Batán 2" share an address and a route.
+const venues = new Map<string, Field[]>();
+for (const f of Object.values(v.league.fields)) venues.set(venueName(f), [...(venues.get(venueName(f)) ?? []), f]);
+const nextAt = (fs: Field[]) => {
+  const ids = new Set(fs.map((f) => f.id));
+  return v
+    .allMatches()
+    .filter((m) => m.field && ids.has(m.field) && m.date && !v.isPast(m))
+    .sort(byKickoff)[0];
+};
+const kickoff = (m: Match) => `${dayLabel(m.date!, { short: true })}${m.time ? ` · ${m.time}` : ""}`;
+const list = [...venues.entries()]
+  .map(([name, fs]) => {
+    const fields = fs.sort((a, b) => a.name.localeCompare(b.name, "es", { numeric: true }));
+    const n = fields.reduce((s, f) => s + (counts.get(f.id) || 0), 0);
+    const next = nextAt(fields);
+    const area = fields.find((f) => f.area)?.area;
+    return {
+      name,
+      href: `/campo/${fields[0].id}`,
+      line1: [fields.length > 1 ? `${fields.length} campos` : null, area, plural(n, "partido", "partidos")].filter(Boolean).join(" · "),
+      line2: next ? `Próximo: ${kickoff(next)}` : "",
+    };
+  })
+  .sort((a, b) => a.name.localeCompare(b.name, "es"));
+
+const myNext = v.mine ? v.nextMatchFor(v.mine) : undefined;
+const myField = myNext ? v.field(myNext.field) : null;
+---
+
+<Layout title="Campos">
+  <StaleBanner />
+  <header class="flex flex-col gap-1.5 pt-3 pb-[18px]">
+    <h1 tabindex="-1" class="text-[clamp(28px,7vw,40px)] font-[750]">Campos</h1>
+    <p class="text-muted">Dónde se juega. Los campos se asignan a medida que la liga publica los horarios.</p>
+  </header>
+  {
+    myField && myNext && (
+      <a href={`/campo/${myField.id}`} class="press mb-3.5 flex items-center gap-3 rounded-card bg-sun-soft p-3.5 active:scale-98">
+        <Icon name="pin" class="size-[22px] text-sun-ink" />
+        <div class="flex min-w-0 flex-1 flex-col text-[13px] text-ink-2">
+          <span class="font-[650] text-sun-ink">Próximo campo de {v.teamShort(v.mine!)}</span>
+          <strong class="font-display text-lg/[1.2] font-bold text-ink">{myField.name}</strong>
+          <span class="num">{kickoff(myNext)}</span>
+        </div>
+        <Icon name="chev" class="size-4 text-sun-ink" />
+      </a>
+    )
+  }
+  <div class="list-card">
+    {
+      list.map((x) => (
+        <a href={x.href} class="row-hover flex items-center gap-3 px-3.5 py-3">
+          <Icon name="pin" class="mt-px size-[22px] self-start text-accent" />
+          <div class="min-w-0 flex-1 [&>span]:block [&>span]:text-[13px]/[1.35] [&>span]:break-words [&>span]:text-muted">
+            <strong class="block leading-[1.25] font-[650] break-words">{x.name}</strong>
+            <span class="mt-0.5">{x.line1}</span>
+            {x.line2 && <span class="num">{x.line2}</span>}
+          </div>
+          <Icon name="chev" class="size-4 text-muted opacity-60" />
+        </a>
+      ))
+    }
+  </div>
+  <Footer />
+</Layout>

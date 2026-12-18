@@ -3,13 +3,21 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "wrangler dev",
-    "deploy": "wrangler deploy",
-    "check": "tsc --noEmit"
+    "dev": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview",
+    "deploy": "astro build && wrangler deploy -c wrangler.deploy.jsonc",
+    "check": "astro check",
+    "thumbs": "node scripts/thumbs.mjs"
   },
   "devDependencies": {
+    "@astrojs/cloudflare": "^15.0.0",
     "@cloudflare/workers-types": "^4.20251201.0",
+    "@tailwindcss/vite": "^4.3.5",
+    "astro": "^7.5.2",
+    "cf": "^1.1.0",
+    "tailwindcss": "^4.3.5",
     "typescript": "^5.6.3",
-    "wrangler": "^4.50.0"
+    "wrangler": "^4.176.0"
   }
 }
