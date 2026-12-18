@@ -82,7 +82,7 @@ document.addEventListener("submit", (e) => {
   const onHome = location.pathname === "/";
   if (onHome) {
     // Back to the plain home with the new team on top.
-    void refresh({ url: "/", focus: "[data-change-team]" }).then(() => window.scrollTo({ top: 0 }));
+    void refresh({ url: "/", focus: "#mine-title" }).then(() => window.scrollTo({ top: 0 }));
     return;
   }
   void refresh({ focus: "[data-open-sheet]" });
@@ -242,22 +242,55 @@ document.addEventListener("visibilitychange", () => {
 
 /* ---------------- per-render enhancements ---------------- */
 
+// Wheel → sideways scroll for horizontal rails (no horizontal wheel on most mice).
+function wheelScroll(el: HTMLElement) {
+  el.addEventListener(
+    "wheel",
+    (e) => {
+      if (Math.abs(e.deltaY) <= Math.abs(e.deltaX) || el.scrollWidth <= el.clientWidth) return;
+      el.scrollLeft += e.deltaY;
+      e.preventDefault();
+    },
+    { passive: false },
+  );
+}
+
+// "Mi equipo" carousel: the dots follow the card snapped in view.
+function wireAgenda() {
+  const track = main.querySelector<HTMLElement>("[data-agenda]");
+  if (!track || track.dataset.ready) return;
+  track.dataset.ready = "1";
+  wheelScroll(track);
+  const dots = [...(main.querySelector("[data-agenda-dots]")?.children ?? [])] as HTMLElement[];
+  const cards = [...track.children] as HTMLElement[];
+  if (!dots.length) return;
+  const io = new IntersectionObserver(
+    (entries) => {
+      for (const e of entries) {
+        if (!e.isIntersecting) continue;
+        const i = cards.indexOf(e.target as HTMLElement);
+        dots.forEach((d, j) => {
+          d.classList.toggle("w-4", j === i);
+          d.classList.toggle("bg-ink", j === i);
+          d.classList.toggle("w-1.5", j !== i);
+          d.classList.toggle("bg-line-strong", j !== i);
+        });
+      }
+    },
+    { root: track, threshold: 0.6 },
+  );
+  cards.forEach((c) => io.observe(c));
+}
+
 function enhance() {
+  wireAgenda();
   // Round strip: centre the current round; the mouse wheel scrolls it sideways.
   const strip = main.querySelector<HTMLElement>("[data-strip]");
   if (strip && !strip.dataset.ready) {
     strip.dataset.ready = "1";
     const active = strip.querySelector<HTMLElement>('[aria-current="page"]');
     if (active) strip.scrollLeft = active.offsetLeft - strip.clientWidth / 2 + active.clientWidth / 2;
-    strip.addEventListener(
-      "wheel",
-      (e) => {
-        if (Math.abs(e.deltaY) <= Math.abs(e.deltaX) || strip.scrollWidth <= strip.clientWidth) return;
-        strip.scrollLeft += e.deltaY;
-        e.preventDefault();
-      },
-      { passive: false },
-    );
+    wheelScroll(strip);
   }
 }
 enhance();

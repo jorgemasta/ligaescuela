@@ -1,0 +1,137 @@
+---
+// "Este finde": the whole current round on one time rail, both groups, in kickoff order.
+// Your team's match sits on the rail as a highlighted card; the day header sticks while scrolling.
+import type { Match } from "../lib/data";
+import { byKickoff, dayLabel, plural, rangeLabel } from "../lib/view";
+import Crest from "./Crest.astro";
+import Chip from "./Chip.astro";
+import Icon from "./Icon.astro";
+
+interface Props {
+  n: number;
+}
+const { n } = Astro.props;
+const v = Astro.locals.view;
+const mine = v.mine;
+const round = v.league.rounds.find((r) => r.n === n)!;
+const dated = round.matches.filter((m) => m.date).sort(byKickoff);
+const undated = round.matches.length - dated.length;
+const days = [...new Set(dated.map((m) => m.date!))];
+
+const label = (m: Match) =>
+  [
+    `${v.teamName(m.home)} contra ${v.teamName(m.away)}`,
+    m.time ? `a las ${m.time}` : "hora por confirmar",
+    v.field(m.field) ? `en ${v.field(m.field)!.name}` : "campo por confirmar",
+    v.group(m.group)?.name,
+    v.isPast(m) ? "jugado" : v.isLive(m) ? "jugándose ahora" : "",
+  ]
+    .filter(Boolean)
+    .join(", ");
+---
+
+<section class="mt-8" aria-labelledby="weekend-title">
+  <div class="mb-1 flex items-baseline justify-between gap-3">
+    <h2 id="weekend-title" class="text-[21px] font-bold">{dated.length ? "Este finde" : `Jornada ${n}`}</h2>
+    <a href={`/calendario/${n}`} class="-my-3 py-3 text-sm font-semibold whitespace-nowrap text-accent transition-opacity active:opacity-60">Jornada {n}</a>
+  </div>
+  <p class="mb-3 text-sm text-muted">
+    {dated.length ? `${rangeLabel(days)} · los dos grupos, por orden de hora` : "La liga aún no ha publicado los horarios de esta jornada."}
+  </p>
+
+  {
+    days.map((day) => {
+      const ms = dated.filter((m) => m.date === day);
+      const rel = v.relDay(day);
+      return (
+        <div class="relative pl-[68px]">
+          <h3 class="sticky top-[calc(var(--top-h)+env(safe-area-inset-top))] z-10 -ml-[68px] flex items-center gap-2 bg-bg/90 py-2 text-sm font-[650] text-ink-2 backdrop-blur">
+            {dayLabel(day, { long: true })}
+            {rel && (
+              <Chip tone={rel === "Hoy" ? "accent" : "plain"} class="h-5!">
+                {rel}
+              </Chip>
+            )}
+          </h3>
+          <div class="absolute top-10 bottom-2 left-[52px] w-px bg-line-strong" aria-hidden="true" />
+          <ol class="flex flex-col gap-1 pb-4">
+            {ms.map((m) => {
+              const isMine = mine != null && (m.home === mine || m.away === mine);
+              const field = v.field(m.field);
+              const past = v.isPast(m);
+              const live = v.isLive(m);
+              return (
+                <li class="relative">
+                  <span
+                    class:list={[
+                      "absolute top-3 -left-[68px] w-11 text-right font-display text-[15px] font-bold",
+                      past && "font-medium text-muted",
+                    ]}
+                    aria-hidden="true"
+                  >
+                    {m.time ?? "—"}
+                  </span>
+                  <span
+                    class:list={[
+                      "absolute top-[18px] -left-[19px] size-[9px] rounded-full ring-4 ring-bg",
+                      isMine ? "bg-sun" : live ? "animate-pulse bg-accent motion-reduce:animate-none" : past ? "bg-accent/50" : "bg-line-strong",
+                    ]}
+                    aria-hidden="true"
+                  />
+                  {isMine ? (
+                    <a href={`/partido/${m.id}`} aria-label={label(m)} class="card press my-1 block p-4 ring-2 ring-sun">
+                      <span class="flex items-center gap-2">
+                        <span class="eyebrow">Tu partido · {v.group(m.group)?.name}</span>
+                        {live && <Chip tone="accent">Ahora</Chip>}
+                        {past && <Chip tone="accent"><Icon name="check" class="size-3" />Jugado</Chip>}
+                      </span>
+                      <div class="mt-2 flex flex-col gap-2">
+                        {[m.home, m.away].map((t) => (
+                          <span class:list={["flex items-center gap-2.5 text-[17px]/[1.2]", t === mine ? "font-bold" : "font-semibold"]}>
+                            <Crest id={t} />
+                            <span class="min-w-0 break-words">{v.teamName(t)}</span>
+                          </span>
+                        ))}
+                      </div>
+                      <div class="mt-3 flex items-center justify-between gap-2 border-t border-line pt-3 text-sm">
+                        <span class="flex min-w-0 items-center gap-1.5 text-ink-2">
+                          <Icon name="pin" class="size-4" />
+                          <span class="truncate">{field?.name ?? "Campo por confirmar"}</span>
+                        </span>
+                        <span class="flex-none font-semibold text-accent">Ver partido</span>
+                      </div>
+                    </a>
+                  ) : (
+                    <a href={`/partido/${m.id}`} aria-label={label(m)} class="row-hover flex items-center gap-2.5 rounded-xl px-2 py-2">
+                      <div class="min-w-0 flex-1">
+                        {[m.home, m.away].map((t, i) => (
+                          <div class:list={["flex items-center gap-1.5 text-[15px]", i && "mt-1", past ? "text-ink-2" : "font-medium"]}>
+                            <Crest id={t} size="sm" class={past ? "opacity-75" : undefined} />
+                            <span class="truncate">{v.teamName(t)}</span>
+                          </div>
+                        ))}
+                        <span class="mt-0.5 block truncate text-[13px] text-muted">
+                          {live ? "Jugándose ahora · " : past ? "Jugado · " : ""}
+                          {field?.name ?? "Campo por confirmar"}
+                        </span>
+                      </div>
+                      <Chip>{v.group(m.group)?.letter}</Chip>
+                    </a>
+                  )}
+                </li>
+              );
+            })}
+          </ol>
+        </div>
+      );
+    })
+  }
+  {
+    undated > 0 && (
+      <p class:list={["text-sm text-muted", dated.length && "pl-[68px]"]}>
+        {plural(undated, "partido", "partidos")} de esta jornada aún sin fecha.{" "}
+        <a class="font-semibold text-accent" href={`/calendario/${n}`}>Ver todos</a>
+      </p>
+    )
+  }
+</section>

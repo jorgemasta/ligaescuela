@@ -1,84 +1,137 @@
 ---
-import { byKickoff, plural } from "../lib/view";
+// "Mi equipo" on Inicio: swipe through the next matches. The league publishes one round at a time,
+// so after the dated matches come the next rounds still without a date.
 import Crest from "./Crest.astro";
 import Icon from "./Icon.astro";
-import HeroBody from "./HeroBody.astro";
-import FixtureRow from "./FixtureRow.astro";
-import SectionHead from "./SectionHead.astro";
-import { btn } from "./btn";
+import { byKickoff, mapsUrl, plural, shortMonth } from "../lib/view";
 
 interface Props {
   id: number;
 }
 const { id } = Astro.props;
 const v = Astro.locals.view;
-const t = v.league.teams[id];
-const next = v.nextMatchFor(id);
 const all = v.teamMatches(id);
-const upcoming = all
-  .filter((m) => m.date && !v.isPast(m) && m !== next)
-  .sort(byKickoff)
-  .slice(0, 3);
-const pending = all.filter((m) => !m.date).length;
+const dated = all.filter((m) => m.date && !v.isPast(m)).sort(byKickoff);
+const undated = all.filter((m) => !m.date && !v.isPast(m)).sort((a, b) => a.round - b.round);
+const cards = [...dated, ...undated].slice(0, 5);
+const next = dated[0];
 const rest = v.restInCurrent(id, next);
-const over = !next && all.length > 0 && all.every(v.isPast);
-const divider = "border-t border-line pt-3.5";
+const over = all.length > 0 && all.every(v.isPast);
+const pendingAfter = undated.length - cards.filter((m) => !m.date).length;
+
+const wdFmt = new Intl.DateTimeFormat("es-ES", { weekday: "short", timeZone: "UTC" });
+const tile = (iso: string) => {
+  const d = new Date(`${iso}T00:00:00Z`);
+  return { top: wdFmt.format(d).replace(".", ""), mid: d.getUTCDate(), low: shortMonth(iso).split(" ")[1] };
+};
 ---
 
 <section aria-labelledby="mine-title">
-  <article class="card relative flex flex-col gap-4 overflow-hidden p-[18px]">
-    <div class="-mt-1 -mb-0.5 flex items-center gap-2.5">
-      <Crest id={id} eager />
-      <a id="mine-title" href={`/equipo/${id}`} class="min-w-0 flex-1 py-1.5 font-display text-base/[1.2] font-bold tracking-[-0.01em] break-words text-balance">
-        {t.name}
-      </a>
-      <a href="/?elegir" class:list={[btn("ghost", "sm"), "max-xs:px-[11px]"]} data-change-team aria-label="Cambiar de equipo">
-        <Icon name="swap" />
-        <span class="max-xs:hidden">Cambiar</span>
-      </a>
+  <div class="mb-2.5 flex items-center gap-2.5 px-1">
+    <Crest id={id} eager />
+    <div class="min-w-0 flex-1">
+      <a id="mine-title" href={`/equipo/${id}`} class="block truncate font-display text-[17px] font-bold tracking-[-0.01em]">{v.teamName(id)}</a>
+      <span class="text-xs text-muted">{cards.length > 1 ? "Desliza para ver los siguientes" : "Tu equipo"}</span>
     </div>
-    {
-      rest && (
-        <p class:list={["flex items-center gap-2 font-semibold text-sun-ink", divider]}>
-          <Icon name="calendar" class="size-[18px]" />
-          <span>{rest.text}.</span>
-        </p>
-      )
-    }
-    {
-      next ? (
-        <div class:list={["flex flex-col gap-4", divider]}>
-          <HeroBody m={next} linkMatch subscribe={id} eyebrow="Próximo" />
-        </div>
-      ) : (
-        <div class:list={["flex flex-col gap-1 pb-0.5 text-muted", divider]}>
-          <strong class="font-display text-xl/[1.2] font-bold text-ink">{over ? "Temporada terminada" : "Próximo partido sin fecha"}</strong>
-          <span>{over ? "Ya se jugaron todos sus partidos." : "La liga todavía no ha publicado el horario."}</span>
-        </div>
-      )
-    }
-  </article>
+    <a href="/?elegir" data-change-team class="-my-2 rounded-lg px-1 py-2 text-sm font-semibold text-accent transition-opacity active:opacity-60" aria-label="Cambiar de equipo">
+      Cambiar
+    </a>
+  </div>
+
   {
-    upcoming.length > 0 && (
-      <div class="mt-7">
-        <SectionHead title="Después" href={`/equipo/${id}`} link="Calendario completo" />
-        <div class="list-card">
-          {upcoming.map((m) => (
-            <FixtureRow m={m} team={id} />
-          ))}
-        </div>
-      </div>
+    rest && (
+      <p class="mb-2.5 flex items-center gap-2 rounded-xl bg-sun-soft px-3.5 py-2.5 text-sm font-semibold text-sun-ink">
+        <Icon name="calendar" class="size-[18px]" />
+        <span>{rest.text}.</span>
+      </p>
     )
   }
+
   {
-    pending > 0 && (
-      <p class="mx-1 mt-3.5 text-sm text-muted">
-        {upcoming.length ? "Y " : ""}
-        {plural(pending, "partido", "partidos")} {upcoming.length ? "más " : ""}aún sin fecha.{" "}
-        <a class="font-semibold text-accent" href={`/equipo/${id}`}>
-          Ver su calendario
-        </a>
-      </p>
+    cards.length ? (
+      <>
+        <ul
+          class="no-scrollbar -mx-(--gutter) flex snap-x snap-mandatory scroll-px-(--gutter) gap-2.5 overflow-x-auto overscroll-x-contain px-(--gutter) py-1"
+          aria-label="Próximos partidos"
+          data-agenda
+        >
+          {cards.map((m, i) => {
+            const t = m.date ? tile(m.date) : null;
+            const opp = m.home === id ? m.away : m.home;
+            const field = v.field(m.field);
+            const live = v.isLive(m);
+            const first = m === next;
+            const when = live ? "Jugándose ahora" : first ? "Próximo" : m.date ? (v.relDay(m.date) ?? v.countdown(m.date) ?? "") : "Sin fecha";
+            return (
+              <li class:list={["card flex w-[86%] max-w-[360px] flex-none snap-start flex-col gap-3.5 p-4", first && "ring-2 ring-accent"]}>
+                <a href={`/partido/${m.id}`} class="group flex items-start gap-3.5">
+                  <div
+                    class:list={[
+                      "flex w-14 flex-none flex-col items-center rounded-xl py-2 transition-transform duration-160 ease-out group-active:scale-97",
+                      first ? "bg-accent text-accent-ink" : "bg-surface-2",
+                    ]}
+                    aria-hidden="true"
+                  >
+                    <span class="text-[11px] font-bold uppercase">{t ? t.top : "Jorn."}</span>
+                    <span class="font-display text-[26px] leading-none font-bold">{t ? t.mid : m.round}</span>
+                    <span class="text-[11px] font-semibold opacity-80">{t ? t.low : "—"}</span>
+                  </div>
+                  <div class="min-w-0 flex-1">
+                    <div class="flex items-center gap-2">
+                      <span class="eyebrow">
+                        {when}
+                        {when && " · "}J{m.round}
+                      </span>
+                      {live && <span class="size-1.5 animate-pulse rounded-full bg-accent motion-reduce:animate-none" aria-hidden="true" />}
+                    </div>
+                    <div class="mt-1 flex items-center gap-2">
+                      <Crest id={opp} />
+                      <span class="min-w-0 text-[15px]/[1.2] font-semibold break-words">
+                        {m.home === id ? "vs" : "en casa de"} {v.teamName(opp)}
+                      </span>
+                    </div>
+                    <p class="mt-1.5 font-display text-2xl leading-none font-bold">
+                      {m.date ? (m.time ?? <span class="text-base font-semibold text-muted">Hora por confirmar</span>) : <span class="text-base font-semibold text-muted">Fecha por confirmar</span>}
+                    </p>
+                  </div>
+                </a>
+                <div class="flex items-center gap-2 border-t border-line pt-3 text-[13px] text-ink-2">
+                  <Icon name="pin" class="size-4 text-muted" />
+                  <span class="min-w-0 flex-1 truncate">{field?.name ?? "Campo por confirmar"}</span>
+                  {field && !v.isPast(m) && (
+                    <a href={mapsUrl(field)} target="_blank" rel="noopener" class="press -my-2 py-2 font-semibold text-accent">
+                      Cómo llegar
+                    </a>
+                  )}
+                </div>
+              </li>
+            );
+          })}
+          <li class="flex w-[40%] max-w-[180px] flex-none snap-start">
+            <a href={`/equipo/${id}`} class="card press flex w-full flex-col items-center justify-center gap-2 p-4 text-center text-sm font-semibold text-accent">
+              <Icon name="calendar" class="size-6" />
+              Calendario completo
+              {pendingAfter > 0 && <span class="text-xs font-medium text-muted">y {plural(pendingAfter, "jornada", "jornadas")} más</span>}
+            </a>
+          </li>
+        </ul>
+        <div class="mt-2 flex items-center justify-between gap-3 px-1">
+          <div class="flex gap-1.5" data-agenda-dots aria-hidden="true">
+            {[...cards, null].map((_, i) => (
+              <span class:list={["h-1.5 rounded-full transition-[width,background-color] duration-200 ease-out", i === 0 ? "w-4 bg-ink" : "w-1.5 bg-line-strong"]} />
+            ))}
+          </div>
+          <button type="button" data-open-sheet="sheet-subscribe" class="press -my-2 flex items-center gap-1.5 py-2 text-sm font-semibold text-accent">
+            <Icon name="calendar" class="size-4" />
+            Añadir al calendario
+          </button>
+        </div>
+      </>
+    ) : (
+      <div class="card flex flex-col gap-1 px-4 py-5 text-muted">
+        <strong class="font-display text-xl/[1.2] font-bold text-ink">{over ? "Temporada terminada" : "Próximo partido sin fecha"}</strong>
+        <span>{over ? "Ya se jugaron todos sus partidos." : "La liga todavía no ha publicado el horario."}</span>
+      </div>
     )
   }
 </section>

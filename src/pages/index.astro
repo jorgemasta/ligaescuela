@@ -3,38 +3,15 @@ import Layout from "../layouts/Layout.astro";
 import StaleBanner from "../components/StaleBanner.astro";
 import Picker from "../components/Picker.astro";
 import MyTeamBlock from "../components/MyTeamBlock.astro";
-import MatchesByDay from "../components/MatchesByDay.astro";
-import SectionHead from "../components/SectionHead.astro";
+import WeekendTimeline from "../components/WeekendTimeline.astro";
 import Empty from "../components/Empty.astro";
 import Footer from "../components/Footer.astro";
 import SubscribeSheet from "../components/SubscribeSheet.astro";
-import { plural, rangeLabel } from "../lib/view";
 
 const v = Astro.locals.view;
 const mine = v.mine;
 const picking = !mine || Astro.url.searchParams.has("elegir");
 const rounds = v.league.rounds;
-
-let block: null | { n: number; title: string; note: string; dated: any[]; undated: number; showGroup: boolean } = null;
-if (rounds.length) {
-  const n = v.currentRound();
-  const round = rounds.find((r) => r.n === n)!;
-  // With a team chosen, the rest of the round is only its group, minus the match already in the hero.
-  const myGroup = mine && !picking ? v.league.teams[mine].group : 0;
-  const hero = mine && !picking ? v.nextMatchFor(mine) : null;
-  const pool = round.matches.filter((m) => (!myGroup || m.group === myGroup) && m !== hero);
-  const dated = pool.filter((m) => m.date);
-  const g = v.group(myGroup);
-  if (pool.length)
-    block = {
-      n,
-      title: myGroup ? `Resto del ${g?.name ?? "grupo"}` : `Jornada ${n}`,
-      note: `${myGroup ? `Jornada ${n} · ` : ""}${rangeLabel(v.roundDates(round, myGroup))}${myGroup ? "" : " · los dos grupos"}`,
-      dated,
-      undated: pool.length - dated.length,
-      showGroup: !myGroup,
-    };
-}
 ---
 
 <Layout>
@@ -42,28 +19,14 @@ if (rounds.length) {
   <h1 class="sr-only" tabindex="-1">Liga Miniprebenjamín Escuela</h1>
   {picking ? <Picker /> : <MyTeamBlock id={mine!} />}
   {
-    !rounds.length ? (
+    rounds.length ? (
+      <WeekendTimeline n={v.currentRound()} />
+    ) : (
       <div class="mt-7">
         <Empty title="Calendario aún no publicado">
           <span>La liga todavía no ha publicado las jornadas.</span>
         </Empty>
       </div>
-    ) : (
-      block && (
-        <section class="mt-7" aria-labelledby="round-title">
-          <SectionHead id="round-title" title={block.title} href={`/calendario/${block.n}`} link="Ver jornada" />
-          <p class="-mt-1 mb-2.5 text-sm text-muted">{block.note}</p>
-          <MatchesByDay matches={block.dated} showGroup={block.showGroup} level={3} />
-          {block.undated > 0 && (
-            <p class:list={["mb-2.5 text-sm text-muted", block.dated.length > 0 && "mt-3"]}>
-              {plural(block.undated, "partido", "partidos")} de esta jornada aún sin fecha.{" "}
-              <a class="font-semibold text-accent" href={`/calendario/${block.n}`}>
-                Ver todos
-              </a>
-            </p>
-          )}
-        </section>
-      )
     )
   }
   <Footer />
