@@ -1,67 +1,84 @@
 @import "tailwindcss";
 
 /* ---------- fonts ---------- */
-/* Self-hosted and preloaded, so the first visit gets Bricolage too (optional = never swaps late). */
+/* Fira Sans Condensed everywhere: dense, sporty, fits long team names. Self-hosted, three weights. */
 @font-face {
-  font-family: "Bricolage Grotesque";
-  src: url(/fonts/bricolage-latin.woff2) format("woff2");
-  font-weight: 500 800;
-  font-style: normal;
-  font-display: optional;
+  font-family: "Fira Sans Condensed";
+  src: url(/fonts/fira-c-400.woff2) format("woff2");
+  font-weight: 400;
+  font-display: swap;
 }
-/* If it still misses the window, the fallback takes roughly the same room. */
 @font-face {
-  font-family: "Bricolage Fallback";
-  src: local("Arial"), local("Helvetica"), local("Liberation Sans");
-  size-adjust: 96%;
-  ascent-override: 92%;
+  font-family: "Fira Sans Condensed";
+  src: url(/fonts/fira-c-500.woff2) format("woff2");
+  font-weight: 500 600;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Fira Sans Condensed";
+  src: url(/fonts/fira-c-700.woff2) format("woff2");
+  font-weight: 650 900;
+  font-display: swap;
+}
+/* Same room as the real font while it loads, so nothing jumps. */
+@font-face {
+  font-family: "Fira Fallback";
+  src: local("Arial Narrow"), local("Liberation Sans Narrow"), local("Arial");
+  size-adjust: 92%;
+  ascent-override: 98%;
 }
 
 /* ---------- tokens ---------- */
+/* Sports-portal look: a solid green bar on top, white blocks with small radii on a grey page. */
 :root {
-  --bg: #f6f5f1;
+  --bg: #e8ebe7;
   --surface: #ffffff;
-  --surface-2: #efeee9;
+  --surface-2: #f1f3f0;
   --raised: #ffffff;
   --crest-bg: #ffffff;
-  --ink: #15171a;
-  --ink-2: #3b3f45;
-  --muted: #5f636a;
-  --line: rgba(21, 23, 26, 0.09);
-  --line-strong: rgba(21, 23, 26, 0.16);
-  --accent: #0e7a4f;
+  --ink: #1b1e1b;
+  --ink-2: #3b403b;
+  --muted: #687068;
+  --line: rgba(20, 30, 20, 0.09);
+  --line-strong: rgba(20, 30, 20, 0.18);
+  --brand: #4a842b;
+  --brand-ink: #ffffff;
+  --accent: #3d7a1f;
   --accent-ink: #ffffff;
-  --accent-soft: rgba(14, 122, 79, 0.1);
-  --sun: #f5b400;
-  --sun-soft: #fff3cc;
-  --sun-ink: #6b4e00;
-  --elev: 0 1px 2px rgba(21, 23, 26, 0.05), 0 4px 16px -6px rgba(21, 23, 26, 0.1);
-  --elev-lg: 0 24px 60px -12px rgba(21, 23, 26, 0.3);
+  --accent-soft: rgba(74, 132, 43, 0.12);
+  --sun: #f2c200;
+  --sun-soft: #fff6cf;
+  --sun-ink: #5e4a00;
+  --elev: 0 1px 2px rgba(20, 30, 20, 0.1);
+  --elev-lg: 0 24px 60px -12px rgba(20, 30, 20, 0.3);
   --crest-filter: none;
-  --top-h: 60px;
-  --bottom-h: 64px;
-  --gutter: 16px;
+  --bar-h: 52px;
+  --tabs-h: 42px;
+  --top-h: calc(var(--bar-h) + var(--tabs-h));
+  --bottom-h: 0px;
+  --gutter: 12px;
   color-scheme: light dark;
 }
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: #0e1012;
-    --surface: #171a1d;
-    --surface-2: #1f2327;
-    --raised: #2c3237;
-    --crest-bg: #e6e8ea;
-    --ink: #eceeef;
-    --ink-2: #c9cdd1;
-    --muted: #979da3;
+    --bg: #0f120f;
+    --surface: #191d19;
+    --surface-2: #222722;
+    --raised: #2c322c;
+    --crest-bg: #e6e8e6;
+    --ink: #eceeec;
+    --ink-2: #c8cdc8;
+    --muted: #959c95;
     --line: rgba(255, 255, 255, 0.08);
     --line-strong: rgba(255, 255, 255, 0.16);
-    --accent: #3dd68c;
-    --accent-ink: #06210f;
-    --accent-soft: rgba(61, 214, 140, 0.12);
-    --sun: #ffc83d;
-    --sun-soft: rgba(255, 200, 61, 0.13);
-    --sun-ink: #ffd76a;
-    --elev: 0 1px 0 rgba(255, 255, 255, 0.04) inset, 0 0 0 1px rgba(255, 255, 255, 0.06);
+    --brand: #2f5a1b;
+    --accent: #82c95b;
+    --accent-ink: #0d1f05;
+    --accent-soft: rgba(130, 201, 91, 0.13);
+    --sun: #ffd23d;
+    --sun-soft: rgba(255, 210, 61, 0.13);
+    --sun-ink: #ffdc6a;
+    --elev: 0 0 0 1px rgba(255, 255, 255, 0.06);
     --elev-lg: 0 24px 60px -12px rgba(0, 0, 0, 0.7);
     --crest-filter: brightness(0.94);
   }
@@ -78,6 +95,8 @@
   --color-muted: var(--muted);
   --color-line: var(--line);
   --color-line-strong: var(--line-strong);
+  --color-brand: var(--brand);
+  --color-brand-ink: var(--brand-ink);
   --color-accent: var(--accent);
   --color-accent-ink: var(--accent-ink);
   --color-accent-soft: var(--accent-soft);
@@ -90,13 +109,13 @@
 }
 
 @theme {
-  --font-display: "Bricolage Grotesque", "Bricolage Fallback", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-display: "Fira Sans Condensed", "Fira Fallback", "Arial Narrow", sans-serif;
+  --font-sans: "Fira Sans Condensed", "Fira Fallback", "Arial Narrow", sans-serif;
   /* Strong ease-out for anything the user triggers; drawer curve for the sheet. */
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
   --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
-  --radius-card: 16px;
+  --radius-card: 6px;
   --breakpoint-xs: 360px;
   --breakpoint-desk: 880px;
 }
@@ -137,7 +156,7 @@
   h1,
   h2,
   h3 {
-    @apply font-display leading-[1.1] tracking-[-0.02em] text-balance;
+    @apply font-display leading-[1.1] text-balance;
   }
   :focus-visible {
     @apply rounded-md outline-2 outline-offset-2 outline-accent;
@@ -174,14 +193,18 @@
 }
 /* Sun stripe on the left of "my team" rows. */
 @utility mine-stripe {
-  @apply relative bg-[color-mix(in_srgb,var(--sun)_8%,var(--surface))];
+  @apply relative bg-[color-mix(in_srgb,var(--sun)_12%,var(--surface))];
   &::before {
     content: "";
-    @apply absolute top-2.5 bottom-2.5 left-0 w-[3px] rounded-r-[3px] bg-sun;
+    @apply absolute inset-y-0 left-0 w-1 bg-sun;
   }
 }
 @utility eyebrow {
   @apply text-xs font-[650] tracking-[0.06em] text-muted uppercase;
+}
+/* Block titles: uppercase, bold, condensed. */
+@utility section-title {
+  @apply font-display text-[17px] leading-[1.1] font-bold tracking-[0.01em] uppercase;
 }
 @utility num {
   font-variant-numeric: tabular-nums;
@@ -218,6 +241,11 @@
     width: calc((100% - 6px) / var(--n, 3));
     transform: translateX(calc(var(--i, 0) * 100%));
     transition: transform 200ms var(--ease-out);
+  }
+
+  /* Underline tabs: no padding, so each segment is exactly 1/n. */
+  .segmented-line {
+    width: calc(100% / var(--n, 3));
   }
 
   /* Collapsible fixture groups */

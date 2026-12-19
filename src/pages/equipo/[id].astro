@@ -111,7 +111,7 @@ const g = t ? v.group(t.group) : undefined;
               </p>
             )}
             <div class:list={["flex flex-col gap-4", rest && "border-t border-line pt-3.5"]}>
-              <HeroBody m={next} linkMatch eyebrow="Próximo" />
+              <HeroBody m={next} linkMatch eyebrow="Próximo" bleed={!rest} />
             </div>
           </article>
         ) : (
@@ -125,7 +125,7 @@ const g = t ? v.group(t.group) : undefined;
         {soon.length > 0 && (
           <section class="mt-7">
             <div class="mb-2.5">
-              <h2 class="text-[21px] font-bold">Después</h2>
+              <h2 class="section-title">Después</h2>
             </div>
             <div class="list-card">
               {soon.map((r) => ("m" in r ? <FixtureRow m={r.m} team={id} tbd={r.tbd} /> : <FixtureRow team={id} rest={r.rest} />))}
@@ -138,7 +138,7 @@ const g = t ? v.group(t.group) : undefined;
             f.rows.length > 0 && (
               <details class="fold mt-7">
                 <summary class="mb-1.5 flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 rounded-[10px]">
-                  <h2 class="flex items-center gap-2 text-[21px] font-bold">
+                  <h2 class="flex items-center gap-2 section-title">
                     {f.title} <Chip aria-label={f.label}>{f.count}</Chip>
                   </h2>
                   <Icon name="chev" class="chev size-[18px] text-muted" />

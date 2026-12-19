@@ -2,8 +2,6 @@
 import type { Match } from "../lib/data";
 import { dayLabel } from "../lib/view";
 import Crest from "./Crest.astro";
-import Chip from "./Chip.astro";
-import Icon from "./Icon.astro";
 
 interface Props {
   m: Match;
@@ -29,76 +27,53 @@ const label = [
 ]
   .filter(Boolean)
   .join(", ");
-const small = "text-[11px] font-semibold tracking-[0.04em] text-muted uppercase";
-const tbd = "text-center text-xs/[1.15] font-semibold text-muted";
 ---
 
+{/* Portal-style row: home name right-aligned, the time in the middle, away name left-aligned. */}
 <a
   href={`/partido/${m.id}`}
   aria-label={label}
   class:list={[
-    "group relative grid grid-cols-[44px_minmax(0,1fr)_12px] items-center gap-2 py-3 pr-3.5 pl-2.5 xs:grid-cols-[56px_minmax(0,1fr)_auto] xs:gap-3 xs:pl-3",
+    "group relative block px-2.5 pt-1.5 pb-2.5",
     isMine ? "mine-stripe transition-colors active:bg-surface-2" : "row-hover",
   ]}
 >
-  <div class="flex flex-col items-center gap-0.5">
+  <span class="flex min-w-0 items-center gap-1 text-[11px] text-muted">
+    <span class="truncate">
+      {showDate ? `${m.date ? dayLabel(m.date) : "Sin fecha"}${field ? ` · ${field.name}` : ""}` : field ? field.name : "Campo por confirmar"}
+    </span>
+    {showGroup && g && <span class="ml-auto flex-none rounded-[3px] bg-surface-2 px-1.5 font-semibold text-ink-2">{g.name}</span>}
+  </span>
+  <span class="mt-1 grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2">
     {
-      past ? (
+      [m.home, m.away].map((id, i) => (
         <>
-          <strong class="font-display text-[15px] leading-none font-medium tracking-[-0.01em] text-ink-2 xs:text-[17px]">{m.time ?? "—"}</strong>
-          <span class="inline-flex items-center gap-[3px] text-[11px] font-[650] text-accent">
-            <Icon name="check" class="size-3" />
-            Jugado
+          {i === 1 && (
+            <span class="flex w-[64px] flex-col items-center leading-none">
+              {m.date && m.time ? (
+                <strong class:list={["num font-display text-[22px] font-bold", past ? "text-muted" : live ? "text-accent" : "text-ink"]}>{m.time}</strong>
+              ) : (
+                <strong class:list={["font-display font-bold text-muted uppercase", showDate && !m.date ? "text-[20px]" : "text-[13px]"]}>{m.date ? "Sin hora" : showDate ? `J${m.round}` : "Sin fecha"}</strong>
+              )}
+              {past && <span class="mt-1 text-[11px] font-bold text-accent uppercase">Jugado</span>}
+              {live && <span class="mt-1 text-[11px] font-bold text-accent uppercase">En juego</span>}
+            </span>
+          )}
+          <span class:list={["flex min-w-0 items-center gap-2", i === 0 && "flex-row-reverse text-right"]}>
+            <Crest id={id} size="md" class={past ? "opacity-80" : undefined} />
+            {/* Wrap rather than cut: the trailing A/B/C/D is what tells teams apart. */}
+            <span
+              class:list={[
+                "line-clamp-2 min-w-0 text-[14.5px]/[1.15] break-words",
+                id === mine ? "font-bold" : "font-medium",
+                past && id !== mine && "text-ink-2",
+              ]}
+            >
+              {v.teamName(id)}
+            </span>
           </span>
         </>
-      ) : !m.date ? (
-        <span class={tbd}>{showDate ? `J${m.round}` : <>Sin<br />fecha</>}</span>
-      ) : !m.time ? (
-        <span class={tbd}>Sin<br />hora</span>
-      ) : (
-        <>
-          <strong class="font-display text-[15px] leading-none font-bold tracking-[-0.01em] xs:text-[17px]">{m.time}</strong>
-          {live && <Chip tone="accent" class="h-[18px]! max-w-full px-[5px]! text-[10.5px]!">Ahora</Chip>}
-        </>
-      )
-    }
-  </div>
-  <div class="flex min-w-0 flex-col gap-1.5">
-    {
-      [m.home, m.away].map((id) => (
-        <span class="flex min-w-0 items-start gap-2 text-[15px] font-[550]">
-          <Crest id={id} size="sm" class={past ? "opacity-75" : undefined} />
-          {/* Wrap rather than cut: the trailing A/B/C/D is what tells teams apart. */}
-          <span
-            class:list={[
-              "line-clamp-3 min-w-0 pt-px leading-[1.25] break-words",
-              id === mine && "font-[750]",
-              past && id !== mine && "font-medium text-ink-2",
-            ]}
-          >
-            {v.teamName(id)}
-          </span>
-        </span>
       ))
     }
-    <div class="mt-0.5 flex min-w-0 items-center gap-1.5 text-[13px] text-muted">
-      {
-        showDate ? (
-          <>
-            <span class="flex-none">{m.date ? dayLabel(m.date) : "Fecha por confirmar"}</span>
-            {field && <span class="truncate">· {field.name}</span>}
-          </>
-        ) : (
-          <>
-            <Icon name="pin" class="size-3.5" />
-            <span class="truncate">{field ? field.name : "Campo por confirmar"}</span>
-          </>
-        )
-      }
-    </div>
-  </div>
-  <div class="flex items-center gap-2">
-    {showGroup && g && <Chip class="max-xs:hidden">{g.letter}</Chip>}
-    <Icon name="chev" class="size-4 text-muted opacity-60" />
-  </div>
+  </span>
 </a>

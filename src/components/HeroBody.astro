@@ -13,8 +13,9 @@ interface Props {
   linkMatch?: boolean; // teams open the match page (Inicio, team page) instead of each team (match page)
   subscribe?: number | null; // team id for the "Añadir al calendario" sheet
   eyebrow?: string | null;
+  bleed?: boolean; // the green panel runs to the card's edges (it must then be the card's first child)
 }
-const { m, heading = "h2", linkMatch = false, subscribe = null, eyebrow = null } = Astro.props;
+const { m, heading = "h2", linkMatch = false, subscribe = null, eyebrow = null, bleed = true } = Astro.props;
 const v = Astro.locals.view;
 const mine = v.mine;
 const field = v.field(m.field);
@@ -43,29 +44,18 @@ const sides = [
   { id: m.home, role: "Local" },
   { id: m.away, role: "Visitante" },
 ];
-const sideCls = (id: number) =>
-  `flex min-w-0 flex-col items-center gap-2 text-center transition-transform duration-160 ease-out ${linkMatch ? "group-active:scale-97" : "active:scale-97"}`;
-const nameCls = (id: number) =>
-  `max-w-full font-display text-[15px]/[1.2] tracking-[-0.01em] break-words text-balance ${id === mine ? "font-extrabold" : "font-[650]"}`;
 ---
 
-<div class="flex items-center justify-between gap-3">
-  {/* Live: the chip says "Jugándose ahora", so the eyebrow shrinks to the round. */}
-  <span class="eyebrow min-w-0 flex-auto truncate">{live ? "" : `${eyebrow ?? g?.name ?? ""} · `}J{m.round}</span>
-  <div class="flex flex-none items-center gap-2">
-    {live && <Chip tone="accent">Jugándose ahora</Chip>}
-    {
-      !live && past && (
-        <Chip tone="accent">
-          <Icon name="check" class="size-3" />
-          Jugado
-        </Chip>
-      )
-    }
-    {!live && !past && cd && cd !== rel && <Chip tone="sun">{cd}</Chip>}
+{/* Green score panel: crests either side, the time big in the middle, like a sports portal's match header. */}
+<div class:list={["relative bg-brand text-brand-ink", bleed ? "-mx-[18px] -mt-[18px] px-3 pt-3 pb-4" : "rounded-[6px] px-3 pt-3 pb-4"]}>
+  <div class="flex items-center justify-between gap-2">
+    <span class="w-9" aria-hidden="true" />
+    <span class="min-w-0 flex-1 truncate text-center text-[13px] font-bold tracking-[0.04em] uppercase">
+      {eyebrow ?? g?.name ?? ""} · Jornada {m.round}
+    </span>
     <button
       type="button"
-      class="press relative grid size-9 place-items-center rounded-[10px] bg-surface-2 after:absolute after:-inset-1"
+      class="relative grid size-9 place-items-center rounded-full bg-white/15 transition-[transform,background-color] duration-160 ease-out after:absolute after:-inset-1 hover:bg-white/25 active:scale-94"
       aria-label="Compartir partido"
       data-share
       data-share-title={`${v.teamShort(m.home)} – ${v.teamShort(m.away)}`}
@@ -75,55 +65,48 @@ const nameCls = (id: number) =>
       <Icon name="share" class="size-[18px]" />
     </button>
   </div>
+
+  <H class="mt-2 grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-start gap-2" tabindex={heading === "h1" ? -1 : undefined}>
+    {heading === "h1" && <span class="sr-only">{vsLabel}, </span>}
+    {
+      sides.map((s, i) => {
+        const Tag = linkMatch ? "span" : "a";
+        return (
+          <>
+            {i === 1 && (
+              <span class="flex min-w-[96px] flex-col items-center pt-2 text-center">
+                {m.date && m.time ? (
+                  <span class:list={["num font-display text-[40px] leading-none font-bold", past && "text-white/80"]}>{m.time}</span>
+                ) : (
+                  <span class="font-display text-[22px] leading-[1.1] font-bold">{m.date ? "Hora por confirmar" : "Sin fecha"}</span>
+                )}
+                <span class="mt-1.5 text-[13px] font-semibold text-white/85 uppercase">{day}</span>
+                {live ? (
+                  <span class="mt-2 rounded-[3px] bg-white px-2 py-0.5 text-xs font-bold text-brand uppercase">En juego</span>
+                ) : past ? (
+                  <span class="mt-2 rounded-[3px] bg-black/25 px-2 py-0.5 text-xs font-bold uppercase">Jugado</span>
+                ) : cd && cd !== rel ? (
+                  <span class="mt-2 rounded-[3px] bg-sun px-2 py-0.5 text-xs font-bold text-[#3b2f00] uppercase">{cd}</span>
+                ) : null}
+              </span>
+            )}
+            <Tag
+              href={linkMatch ? undefined : `/equipo/${s.id}`}
+              class:list={["flex min-w-0 flex-col items-center gap-1.5 text-center", !linkMatch && "transition-transform duration-160 ease-out active:scale-97"]}
+            >
+              <span class="grid place-items-center rounded-full bg-white p-1.5 shadow-[0_0_0_3px_rgba(255,255,255,0.25)]">
+                <Crest id={s.id} size="lg" eager class="shadow-none!" />
+              </span>
+              <span class:list={["max-w-full text-[15px]/[1.15] break-words text-balance", s.id === mine ? "font-bold" : "font-semibold"]}>{v.teamName(s.id)}</span>
+              <span class="text-[11px] font-semibold tracking-[0.04em] text-white/70 uppercase">{s.role}</span>
+            </Tag>
+          </>
+        );
+      })
+    }
+  </H>
+  {linkMatch && <a href={`/partido/${m.id}`} class="absolute inset-0 top-12" aria-label={`Ver el partido ${vsLabel}`} />}
 </div>
-
-{/* Day on one line, the time big underneath: the time is what parents scan for. */}
-<H class="flex flex-col gap-1" tabindex={heading === "h1" ? -1 : undefined}>
-  {heading === "h1" && <span class="sr-only">{vsLabel}, </span>}
-  <span class="font-display text-[clamp(18px,5vw,22px)]/[1.15] font-[650] tracking-[-0.015em]">{day}</span>
-  {
-    m.date &&
-      (m.time ? (
-        <span class="font-display text-[44px] leading-none font-[750] tracking-[-0.03em] text-accent">{m.time}</span>
-      ) : (
-        <span class="font-display text-xl leading-none font-[750] tracking-[-0.01em] text-muted">Hora por confirmar</span>
-      ))
-  }
-</H>
-
-{
-  linkMatch ? (
-    <a
-      href={`/partido/${m.id}`}
-      class="group grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-start gap-2 py-1"
-      aria-label={`Ver el partido ${vsLabel}`}
-    >
-      {sides.map((s, i) => (
-        <>
-          {i === 1 && <span class="-mt-[22px] self-center font-display text-[13px] leading-none font-bold tracking-[0.04em] text-muted">VS</span>}
-          <div class={sideCls(s.id)}>
-            <Crest id={s.id} size="xl" eager />
-            <span class={nameCls(s.id)}>{v.teamName(s.id)}</span>
-            <span class="text-xs font-semibold text-muted">{s.role}</span>
-          </div>
-        </>
-      ))}
-    </a>
-  ) : (
-    <div class="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-start gap-2 py-1">
-      {sides.map((s, i) => (
-        <>
-          {i === 1 && <span class="-mt-[22px] self-center font-display text-[13px] leading-none font-bold tracking-[0.04em] text-muted">VS</span>}
-          <a href={`/equipo/${s.id}`} class={sideCls(s.id)}>
-            <Crest id={s.id} size="xl" eager />
-            <span class={nameCls(s.id)}>{v.teamName(s.id)}</span>
-            <span class="text-xs font-semibold text-muted">{s.role}</span>
-          </a>
-        </>
-      ))}
-    </div>
-  )
-}
 
 {
   field ? (
