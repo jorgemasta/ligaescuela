@@ -1,4 +1,7 @@
 ---
+// Team page as a club profile: a banner with the numbers at a glance, then three tabs
+// (Próximos / Jugados / Su grupo). The tabs are radio buttons, so they work without JS
+// and survive the soft refresh that swaps <main>.
 import Layout from "../../layouts/Layout.astro";
 import StaleBanner from "../../components/StaleBanner.astro";
 import BackLink from "../../components/BackLink.astro";
@@ -12,88 +15,78 @@ import Footer from "../../components/Footer.astro";
 import NotFound from "../../components/NotFound.astro";
 import SubscribeSheet from "../../components/SubscribeSheet.astro";
 import { btn } from "../../components/btn";
-import { plural } from "../../lib/view";
-import type { Match } from "../../lib/data";
+import { season } from "../../lib/season";
 
 const v = Astro.locals.view;
 const id = Number(Astro.params.id);
 const t = /^\d+$/.test(Astro.params.id ?? "") ? v.league.teams[id] : undefined;
 if (!t) Astro.response.status = 404;
 
-type Row = { m: Match; tbd?: boolean } | { rest: number };
-const soon: Row[] = [];
-const undated: Row[] = [];
-const played: Row[] = [];
-let next: Match | undefined;
-let rest: { n: number; text: string } | null = null;
-let empty: { title: string; text: string } | null = null;
-if (t) {
-  next = v.nextMatchFor(id);
-  rest = v.restInCurrent(id, next);
-  // The current-round rest is said at the top, so it does not repeat under "Después".
-  const rests = new Set(v.restRounds(id).filter((n) => n !== rest?.n));
-  for (const r of v.league.rounds) {
-    const m = r.matches.find((x) => x.home === id || x.away === id);
-    if (m) {
-      if (m === next) continue;
-      if (v.isPast(m)) played.push({ m });
-      else if (m.date) soon.push({ m });
-      else undated.push({ m, tbd: !soon.length && !undated.length });
-    } else if (rests.has(r.n)) {
-      const st = v.roundState(r);
-      (st === "done" ? played : st === "dated" ? soon : undated).push({ rest: r.n });
-    }
-  }
-  // The first undated round is still "what comes next": keep it visible, fold the rest.
-  if (undated.length && !soon.length) soon.push(undated.shift()!);
-  if (!next) {
-    const all = v.teamMatches(id);
-    if (all.every(v.isPast)) empty = { title: "Temporada terminada", text: "Ya se jugaron todos sus partidos." };
-    else if (rest) {
-      const after = all.filter((m) => !v.isPast(m) && m.round > rest!.n).sort((a, b) => a.round - b.round)[0];
-      empty = { title: rest.text, text: after ? `Su siguiente partido, J${after.round}, aún no tiene fecha.` : "No le quedan más partidos esta temporada." };
-    } else empty = { title: "Próximo partido sin fecha", text: "La liga todavía no ha publicado el horario." };
-  }
-}
-// The fold counts matches only, like "N partidos aún sin fecha" on Inicio; rest rows ride along.
-const undatedMatches = undated.filter((r) => "m" in r).length;
-const folds = [
-  { title: "Sin fecha todavía", count: undatedMatches, label: plural(undatedMatches, "partido", "partidos"), rows: undated },
-  { title: "Jugados", count: played.length, label: undefined, rows: played },
-];
 const g = t ? v.group(t.group) : undefined;
+const s = t ? season(v, id) : null;
+const next = s?.next;
+const rest = t ? v.restInCurrent(id, next) : null;
+const later = s ? s.slots.filter((x) => x.state !== "past" && !(x.kind === "match" && x.m === next)) : [];
+const past = s ? s.slots.filter((x) => x.state === "past").reverse() : [];
+const rivals = g ? g.teams.filter((x) => x !== id).sort((a, b) => v.teamName(a).localeCompare(v.teamName(b), "es")) : [];
+
+let empty: { title: string; text: string } | null = null;
+if (s && !next) {
+  if (s.matches.every((x) => x.state === "past")) empty = { title: "Temporada terminada", text: "Ya se jugaron todos sus partidos." };
+  else if (rest) {
+    const after = s.matches.find((x) => x.state !== "past" && x.n > rest.n);
+    empty = { title: rest.text, text: after ? `Su siguiente partido, J${after.n}, aún no tiene fecha.` : "No le quedan más partidos esta temporada." };
+  } else empty = { title: "Próximo partido sin fecha", text: "La liga todavía no ha publicado el horario." };
+}
+const stats = s
+  ? [
+      { k: "Jugados", val: `${s.played.length}/${s.matches.length}` },
+      { k: "En casa", val: String(s.home) },
+      { k: "Descansos", val: String(s.rests) },
+    ]
+  : [];
+const tabs = ["Próximos", "Jugados", "Su grupo"];
 ---
 
 <Layout title={t ? t.name : "No encontrado"}>
   <StaleBanner />
   {
-    !t ? (
+    !t || !s || !g ? (
       <NotFound message="Ese equipo no está en esta liga." />
     ) : (
       <>
         <BackLink href="/equipos" label="Equipos" />
-        <header class="flex flex-col items-start gap-3.5 pt-2 pb-1">
-          <div class="flex w-full min-w-0 items-start gap-3.5">
-            <Crest id={id} size="xl" eager class="mt-0.5" />
-            <div class="min-w-0">
-              <h1 tabindex="-1" class="text-[clamp(26px,7vw,36px)] font-[750] [overflow-wrap:anywhere]">
-                {t.name}
-              </h1>
-              <div class="mt-1 flex flex-wrap gap-1.5">
-                <Chip>{g?.name ?? ""}</Chip>
-                {id === v.mine && <Chip tone="sun">Mi equipo</Chip>}
-              </div>
+        <header class="card relative mt-1 overflow-hidden px-4 pt-6 pb-4 text-center">
+          <div class="absolute inset-x-0 top-0 h-[84px] bg-brand" aria-hidden="true" />
+          <div class="relative flex flex-col items-center">
+            <span class="grid place-items-center rounded-full bg-white p-2 shadow-card">
+              <Crest id={id} size="xl" eager class="shadow-none!" />
+            </span>
+            <h1 tabindex="-1" class="mt-3 text-[clamp(24px,6.5vw,32px)]/[1.1] font-bold uppercase [overflow-wrap:anywhere]">
+              {t.name}
+            </h1>
+            <div class="mt-2 flex flex-wrap justify-center gap-1.5">
+              <Chip>{g.name}</Chip>
+              {id === v.mine && <Chip tone="sun">Mi equipo</Chip>}
             </div>
           </div>
-          <div class="flex flex-wrap gap-2">
-            <button class={btn("primary")} type="button" data-open-sheet="sheet-subscribe">
+          <dl class="relative mt-5 grid grid-cols-3 divide-x divide-line rounded-card bg-surface-2 py-3">
+            {stats.map((x) => (
+              <div class="flex flex-col-reverse gap-0.5">
+                <dt class="text-xs font-semibold text-muted uppercase">{x.k}</dt>
+                <dd class="num font-display text-[24px] leading-none font-bold">{x.val}</dd>
+              </div>
+            ))}
+          </dl>
+          <div class="relative mt-3 flex gap-2 [&>*]:flex-1">
+            <button class={btn("primary", "sm")} type="button" data-open-sheet="sheet-subscribe">
               <Icon name="calendar" />
-              Añadir al calendario
+              Calendario
             </button>
             {id !== v.mine && (
               <form method="post" action="/mi-equipo" data-pick-form class="contents">
                 <input type="hidden" name="next" value={Astro.url.pathname} />
-                <button class={btn("ghost")} type="submit" name="team" value={id} data-name={t.short}>
+                <button class={btn("plain", "sm")} type="submit" name="team" value={id} data-name={t.short}>
                   <Icon name="star" />
                   Es mi equipo
                 </button>
@@ -102,53 +95,78 @@ const g = t ? v.group(t.group) : undefined;
           </div>
         </header>
 
-        {next ? (
-          <article class="card relative mt-7 flex flex-col gap-4 overflow-hidden p-[18px]">
-            {rest && (
-              <p class="flex items-center gap-2 font-semibold text-sun-ink">
-                <Icon name="calendar" class="size-[18px]" />
-                <span>{rest.text}.</span>
-              </p>
-            )}
-            <div class:list={["flex flex-col gap-4", rest && "border-t border-line pt-3.5"]}>
-              <HeroBody m={next} linkMatch eyebrow="Próximo" bleed={!rest} />
+        <div class="team-tabs mt-4">
+          <fieldset class="min-w-0 sticky top-[calc(var(--top-h)+env(safe-area-inset-top))] z-10 -mx-1 bg-bg/90 px-1 py-2 backdrop-blur">
+            <legend class="sr-only">Ver</legend>
+            <div class="relative grid grid-cols-3 overflow-hidden rounded-card bg-surface shadow-card" style="--n:3">
+              <span class="segmented-thumb segmented-line absolute bottom-0 left-0 z-0 h-[3px] bg-brand" aria-hidden="true" />
+              {tabs.map((x, i) => (
+                <label class="relative z-[1] grid min-h-11 cursor-pointer place-items-center text-[15px] font-bold text-muted uppercase transition-colors duration-150 has-checked:text-ink has-focus-visible:outline-2 has-focus-visible:-outline-offset-2 has-focus-visible:outline-accent">
+                  <input type="radio" name="team-tab" value={i} checked={i === 0} class="sr-only" />
+                  {x}
+                </label>
+              ))}
             </div>
-          </article>
-        ) : (
-          empty && (
-            <Empty title={empty.title} class="mt-7">
-              <span>{empty.text}</span>
-            </Empty>
-          )
-        )}
+          </fieldset>
 
-        {soon.length > 0 && (
-          <section class="mt-7">
-            <div class="mb-2.5">
-              <h2 class="section-title">Después</h2>
-            </div>
+          <section data-tab-panel="0" class="mt-2 flex-col gap-3" aria-label="Próximos">
+            {next ? (
+              <article class="card relative flex flex-col gap-4 overflow-hidden p-[18px]">
+                {rest && (
+                  <p class="flex items-center gap-2 font-semibold text-sun-ink">
+                    <Icon name="calendar" class="size-[18px]" />
+                    <span>{rest.text}.</span>
+                  </p>
+                )}
+                <HeroBody m={next} linkMatch eyebrow="Próximo" bleed={!rest} />
+              </article>
+            ) : (
+              empty && (
+                <Empty title={empty.title}>
+                  <span>{empty.text}</span>
+                </Empty>
+              )
+            )}
+            {later.length > 0 && (
+              <div class="list-card">
+                {later.map((x) => (x.kind === "match" ? <FixtureRow m={x.m} team={id} tbd /> : <FixtureRow team={id} rest={x.n} />))}
+              </div>
+            )}
+          </section>
+
+          <section data-tab-panel="1" class="mt-2" aria-label="Jugados">
+            {past.length ? (
+              <div class="list-card">
+                {past.map((x) => (x.kind === "match" ? <FixtureRow m={x.m} team={id} /> : <FixtureRow team={id} rest={x.n} />))}
+              </div>
+            ) : (
+              <Empty title="Aún no ha jugado">
+                <span>Su primer partido está en la pestaña Próximos.</span>
+              </Empty>
+            )}
+          </section>
+
+          <section data-tab-panel="2" class="mt-2" aria-label="Su grupo">
+            <p class="px-1 pb-2 text-sm text-muted">
+              {g.name} · {rivals.length + 1} equipos. Las jornadas en verde ya se jugaron.
+            </p>
             <div class="list-card">
-              {soon.map((r) => ("m" in r ? <FixtureRow m={r.m} team={id} tbd={r.tbd} /> : <FixtureRow team={id} rest={r.rest} />))}
+              {rivals.map((r) => (
+                <a href={`/equipo/${r}`} class="row-hover flex items-center gap-3 px-3.5 py-3">
+                  <Crest id={r} />
+                  <span class="min-w-0 flex-1 font-semibold break-words">{v.teamName(r)}</span>
+                  <span class="flex gap-1">
+                    {s.matches
+                      .filter((x) => x.opp === r)
+                      .map((x) => (
+                        <Chip tone={x.state === "past" ? "accent" : "plain"}>J{x.n}</Chip>
+                      ))}
+                  </span>
+                </a>
+              ))}
             </div>
           </section>
-        )}
-
-        {folds.map(
-          (f) =>
-            f.rows.length > 0 && (
-              <details class="fold mt-7">
-                <summary class="mb-1.5 flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 rounded-[10px]">
-                  <h2 class="flex items-center gap-2 section-title">
-                    {f.title} <Chip aria-label={f.label}>{f.count}</Chip>
-                  </h2>
-                  <Icon name="chev" class="chev size-[18px] text-muted" />
-                </summary>
-                <div class="list-card">
-                  {f.rows.map((r) => ("m" in r ? <FixtureRow m={r.m} team={id} tbd={r.tbd} /> : <FixtureRow team={id} rest={r.rest} />))}
-                </div>
-              </details>
-            ),
-        )}
+        </div>
       </>
     )
   }

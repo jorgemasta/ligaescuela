@@ -248,6 +248,25 @@
     width: calc(100% / var(--n, 3));
   }
 
+  /* Team page tabs: radio buttons pick the panel and slide the underline, no JS needed. */
+  .team-tabs [data-tab-panel] {
+    display: none;
+  }
+  .team-tabs:has(input[value="0"]:checked) [data-tab-panel="0"],
+  .team-tabs:has(input[value="1"]:checked) [data-tab-panel="1"],
+  .team-tabs:has(input[value="2"]:checked) [data-tab-panel="2"] {
+    display: block;
+  }
+  .team-tabs:has(input[value="0"]:checked) [data-tab-panel="0"] {
+    display: flex;
+  }
+  .team-tabs:has(input[value="1"]:checked) .segmented-thumb {
+    --i: 1;
+  }
+  .team-tabs:has(input[value="2"]:checked) .segmented-thumb {
+    --i: 2;
+  }
+
   /* Collapsible fixture groups */
   .fold > summary::-webkit-details-marker {
     display: none;
