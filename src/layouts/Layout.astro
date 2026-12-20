@@ -27,7 +27,7 @@ const shell = "mx-auto w-full max-w-[calc(760px+2*var(--gutter))] safe-x";
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>{fullTitle}</title>
     <meta name="description" content="Calendario, horarios, campos y equipos de la liga Miniprebenjamín Escuela 2026/2027 en Gran Canaria." />
-    <meta name="theme-color" content="#4a842b" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#3b6f22" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#2f5a1b" media="(prefers-color-scheme: dark)" />
     <meta name="color-scheme" content="light dark" />
     <meta name="mobile-web-app-capable" content="yes" />
@@ -62,18 +62,18 @@ const shell = "mx-auto w-full max-w-[calc(760px+2*var(--gutter))] safe-x";
           </span>
           <span class="flex min-w-0 flex-col">
             <span class="font-display text-[17px] leading-[1.05] font-bold tracking-[0.01em] whitespace-nowrap uppercase">Miniprebenjamín</span>
-            <span class="text-xs whitespace-nowrap text-white/75">Escuela · Temporada 2026/27</span>
+            <span class="text-xs whitespace-nowrap text-white/85">Escuela · Temporada 2026/27</span>
           </span>
         </a>
       </div>
-      <nav class:list={[shell, "no-scrollbar flex h-(--tabs-h) overflow-x-auto"]} aria-label="Secciones">
+      <nav class:list={[shell, "no-scrollbar flex h-(--tabs-h) overflow-x-auto overscroll-x-contain"]} aria-label="Secciones">
         {
           NAV.map((n) => (
             <a
               href={n.href}
               aria-current={current(n)}
               data-astro-prefetch="viewport"
-              class="relative flex flex-1 items-center justify-center px-3 text-[15px] font-semibold tracking-[0.02em] whitespace-nowrap text-white/70 uppercase transition-colors duration-150 select-none hover:text-white aria-[current=page]:text-white after:absolute after:inset-x-2 after:bottom-0 after:h-[3px] after:rounded-t-[2px] after:bg-white after:opacity-0 aria-[current=page]:after:opacity-100"
+              class="relative flex flex-1 items-center justify-center px-[clamp(6px,2.4vw,12px)] text-[15px] font-semibold tracking-[0.02em] whitespace-nowrap text-white/80 uppercase transition-colors duration-150 select-none hover:text-white aria-[current=page]:text-white after:absolute after:inset-x-2 after:bottom-0 after:h-[3px] after:rounded-t-[2px] after:bg-white after:opacity-0 aria-[current=page]:after:opacity-100"
             >
               {n.label}
             </a>

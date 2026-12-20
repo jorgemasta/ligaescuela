@@ -41,7 +41,7 @@
   --muted: #687068;
   --line: rgba(20, 30, 20, 0.09);
   --line-strong: rgba(20, 30, 20, 0.18);
-  --brand: #4a842b;
+  --brand: #3b6f22;
   --brand-ink: #ffffff;
   --accent: #3d7a1f;
   --accent-ink: #ffffff;
@@ -147,7 +147,8 @@
   }
   a,
   button,
-  summary {
+  summary,
+  label {
     touch-action: manipulation;
   }
   button {
@@ -160,6 +161,11 @@
   }
   :focus-visible {
     @apply rounded-md outline-2 outline-offset-2 outline-accent;
+  }
+  /* The accent ring disappears on the green bars. */
+  [data-top] :focus-visible,
+  .bg-brand :focus-visible {
+    outline-color: #fff;
   }
 }
 
@@ -340,11 +346,20 @@
 
   /* ---------- toast: centred with margins, so motion never moves it sideways ---------- */
   .toast {
-    @apply fixed inset-x-4 z-50 mx-auto flex min-h-11 w-fit max-w-[480px] items-center gap-3 rounded-[14px] bg-ink py-2.5 pr-2.5 pl-4 text-sm/[1.3] font-semibold text-bg shadow-float desk:bottom-6;
     bottom: calc(var(--bottom-h) + 16px + env(safe-area-inset-bottom));
+    @apply fixed inset-x-4 z-50 mx-auto flex min-h-11 w-fit max-w-[480px] items-center gap-3 rounded-card bg-[#1b1e1b] py-2.5 pr-2.5 pl-4 text-sm/[1.3] font-semibold text-white shadow-float desk:bottom-6;
     transition:
       transform 400ms ease,
       opacity 400ms ease;
+  }
+  @media (prefers-color-scheme: dark) {
+    .toast {
+      background: var(--raised);
+      color: var(--ink);
+      box-shadow:
+        0 0 0 1px var(--line-strong),
+        var(--elev-lg);
+    }
   }
   .toast:not(:has(button)) {
     @apply pr-4 text-center;

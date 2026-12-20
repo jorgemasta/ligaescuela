@@ -46,7 +46,7 @@ const iconBtn =
   {
     !rounds.length ? (
       <>
-        <h1 class="pt-3 pb-[18px] text-[clamp(28px,7vw,40px)] font-[750]" tabindex="-1">
+        <h1 class="pt-3 pb-[18px] text-[clamp(24px,6.5vw,32px)]/[1.1] font-bold uppercase" tabindex="-1">
           Calendario
         </h1>
         <Empty title="Calendario aún no publicado">
@@ -58,9 +58,9 @@ const iconBtn =
     ) : (
       <>
         <div class="flex flex-col gap-2.5">
-          <div class="-mx-(--gutter) -mt-3 bg-brand text-brand-ink shadow-[0_1px_3px_rgba(0,0,0,0.2)] [clip-path:inset(0_-100vmax_-4px)] desk:shadow-[0_0_0_100vmax_var(--brand)]">
+          <div class="mx-[calc(50%-50vw)] -mt-3 bg-brand text-brand-ink shadow-[0_1px_3px_rgba(0,0,0,0.2)]">
           <nav
-            class="strip no-scrollbar flex snap-x snap-proximity overflow-x-auto overscroll-x-contain px-(--gutter)"
+            class="strip no-scrollbar flex snap-x snap-proximity mx-auto max-w-[calc(760px+2*var(--gutter))] overflow-x-auto overscroll-x-contain safe-x"
             aria-label="Jornadas"
             data-strip
           >
@@ -72,7 +72,7 @@ const iconBtn =
                   aria-current={r.n === n ? "page" : undefined}
                   aria-label={`Jornada ${r.n}${d.length ? `, ${rangeLabel(d)}` : ", sin fecha"}`}
                   class:list={[
-                    "group relative flex w-[56px] flex-none snap-center flex-col items-center gap-0.5 pt-2 pb-2.5 text-white/65 transition-colors duration-150 hover:text-white aria-[current=page]:text-white after:absolute after:inset-x-1.5 after:bottom-0 after:h-[3px] after:rounded-t-[2px] after:bg-white after:opacity-0 aria-[current=page]:after:opacity-100",
+                    "group relative flex w-[56px] flex-none snap-center flex-col items-center gap-0.5 pt-2 pb-2.5 text-white/80 transition-colors duration-150 hover:text-white aria-[current=page]:text-white after:absolute after:inset-x-1.5 after:bottom-0 after:h-[3px] after:rounded-t-[2px] after:bg-white after:opacity-0 aria-[current=page]:after:opacity-100",
                     r.n === cur && "before:absolute before:top-1.5 before:right-2.5 before:size-1.5 before:rounded-full before:bg-sun",
                   ]}
                 >
@@ -110,7 +110,7 @@ const iconBtn =
               style={`--n:${seg.length};--i:${idx}`}
             >
               <span
-                class="segmented-thumb segmented-line absolute bottom-0 left-0 z-0 h-[3px] bg-brand"
+                class="segmented-thumb segmented-line absolute bottom-0 left-0 z-0 h-[3px] bg-accent"
                 aria-hidden="true"
               />
               {seg.map((s) => (

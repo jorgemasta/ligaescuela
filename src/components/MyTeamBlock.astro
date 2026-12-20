@@ -33,14 +33,14 @@ const tile = (iso: string) => {
       <a id="mine-title" href={`/equipo/${id}`} class="block truncate font-display text-[17px] font-bold tracking-[-0.01em]">{v.teamName(id)}</a>
       <span class="text-xs text-muted">{cards.length > 1 ? "Desliza para ver los siguientes" : "Tu equipo"}</span>
     </div>
-    <a href="/?elegir" data-change-team class="-my-2 rounded-lg px-1 py-2 text-sm font-semibold text-accent transition-opacity active:opacity-60" aria-label="Cambiar de equipo">
+    <a href="/?elegir" data-change-team class="-my-3 rounded-lg px-1 py-3 text-sm font-semibold text-accent transition-opacity active:opacity-60" aria-label="Cambiar de equipo">
       Cambiar
     </a>
   </div>
 
   {
     rest && (
-      <p class="mb-2.5 flex items-center gap-2 rounded-xl bg-sun-soft px-3.5 py-2.5 text-sm font-semibold text-sun-ink">
+      <p class="mb-2.5 flex items-center gap-2 rounded-card bg-sun-soft px-3.5 py-2.5 text-sm font-semibold text-sun-ink">
         <Icon name="calendar" class="size-[18px]" />
         <span>{rest.text}.</span>
       </p>
@@ -67,7 +67,7 @@ const tile = (iso: string) => {
                 <a href={`/partido/${m.id}`} class="group flex items-start gap-3.5">
                   <div
                     class:list={[
-                      "flex w-14 flex-none flex-col items-center rounded-xl py-2 transition-transform duration-160 ease-out group-active:scale-97",
+                      "flex w-14 flex-none flex-col items-center rounded-[4px] py-2 transition-transform duration-160 ease-out group-active:scale-97",
                       first ? "bg-accent text-accent-ink" : "bg-surface-2",
                     ]}
                     aria-hidden="true"
@@ -121,7 +121,7 @@ const tile = (iso: string) => {
               <span class:list={["h-1.5 rounded-full transition-[width,background-color] duration-200 ease-out", i === 0 ? "w-4 bg-ink" : "w-1.5 bg-line-strong"]} />
             ))}
           </div>
-          <button type="button" data-open-sheet="sheet-subscribe" class="press -my-2 flex items-center gap-1.5 py-2 text-sm font-semibold text-accent">
+          <button type="button" data-open-sheet="sheet-subscribe" class="press -my-3 flex items-center gap-1.5 py-3 text-sm font-semibold text-accent">
             <Icon name="calendar" class="size-4" />
             Añadir al calendario
           </button>

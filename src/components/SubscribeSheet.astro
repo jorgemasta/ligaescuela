@@ -11,7 +11,7 @@ const path = `/cal/equipo/${team}.ics`;
 const webcal = `webcal://${Astro.url.host}${path}`;
 const google = `https://calendar.google.com/calendar/render?cid=${encodeURIComponent(webcal)}`;
 const opt =
-  "flex min-h-14 items-center gap-3 rounded-[14px] bg-surface-2 px-3.5 py-3 font-semibold transition-transform duration-160 ease-out active:scale-98 [&>svg]:size-[22px] [&>svg]:text-accent";
+  "flex min-h-14 items-center gap-3 rounded-card bg-surface-2 select-none [-webkit-touch-callout:none] px-3.5 py-3 font-semibold transition-transform duration-160 ease-out active:scale-98 [&>svg]:size-[22px] [&>svg]:text-accent";
 const small = "block text-[13px] font-medium text-ink-2";
 ---
 

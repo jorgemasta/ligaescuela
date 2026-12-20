@@ -99,9 +99,9 @@ const tabs = ["Próximos", "Jugados", "Su grupo"];
           <fieldset class="min-w-0 sticky top-[calc(var(--top-h)+env(safe-area-inset-top))] z-10 -mx-1 bg-bg/90 px-1 py-2 backdrop-blur">
             <legend class="sr-only">Ver</legend>
             <div class="relative grid grid-cols-3 overflow-hidden rounded-card bg-surface shadow-card" style="--n:3">
-              <span class="segmented-thumb segmented-line absolute bottom-0 left-0 z-0 h-[3px] bg-brand" aria-hidden="true" />
+              <span class="segmented-thumb segmented-line absolute bottom-0 left-0 z-0 h-[3px] bg-accent" aria-hidden="true" />
               {tabs.map((x, i) => (
-                <label class="relative z-[1] grid min-h-11 cursor-pointer place-items-center text-[15px] font-bold text-muted uppercase transition-colors duration-150 has-checked:text-ink has-focus-visible:outline-2 has-focus-visible:-outline-offset-2 has-focus-visible:outline-accent">
+                <label class="relative z-[1] grid min-h-11 cursor-pointer place-items-center select-none text-[15px] font-bold text-muted uppercase transition-colors duration-150 has-checked:text-ink has-focus-visible:outline-2 has-focus-visible:-outline-offset-2 has-focus-visible:outline-accent">
                   <input type="radio" name="team-tab" value={i} checked={i === 0} class="sr-only" />
                   {x}
                 </label>

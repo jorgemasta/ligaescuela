@@ -9,7 +9,7 @@ const back = Astro.url.pathname;
 
 <section class="card px-3.5 pt-[18px] pb-3.5" aria-labelledby="pick-title">
   <div class="px-1 pb-3.5">
-    <h2 id="pick-title" tabindex="-1" class="text-2xl font-[750]">¿Cuál es tu equipo?</h2>
+    <h2 id="pick-title" tabindex="-1" class="section-title text-[22px]">¿Cuál es tu equipo?</h2>
     <p class="mt-1 text-muted">Te enseñamos primero sus partidos. Se guarda solo en este dispositivo.</p>
   </div>
   <form method="post" action="/mi-equipo" data-pick-form>
@@ -26,7 +26,7 @@ const back = Astro.url.pathname;
                 value={id}
                 data-name={v.league.teams[id].short}
                 aria-pressed={id === mine ? "true" : "false"}
-                class="press flex min-h-[52px] items-center gap-2 rounded-xl bg-surface-2 p-2 text-left text-sm/[1.2] font-semibold hover:bg-[color-mix(in_srgb,var(--surface-2)_80%,var(--ink)_6%)] aria-pressed:bg-sun-soft aria-pressed:shadow-[inset_0_0_0_1.5px_var(--sun)]"
+                class="press flex min-h-[52px] items-center gap-2 rounded-[4px] bg-surface-2 p-2 text-left text-sm/[1.2] font-semibold hover:bg-[color-mix(in_srgb,var(--surface-2)_80%,var(--ink)_6%)] aria-pressed:bg-sun-soft aria-pressed:shadow-[inset_0_0_0_1.5px_var(--sun)]"
               >
                 <Crest id={id} size="pick" />
                 {/* break-word keeps the no-break space before A/B, so the letter never sits alone. */}

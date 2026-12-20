@@ -32,7 +32,7 @@ const head = "flex items-center gap-2 border-b border-line px-3 py-2.5 font-disp
   days.map((d) => (
     <section class="mt-3 overflow-hidden rounded-card bg-surface shadow-card first:mt-0">
       <H class={head}>
-        <span class="h-4 w-1 rounded-full bg-brand" aria-hidden="true" />
+        <span class="h-4 w-1 rounded-full bg-accent" aria-hidden="true" />
         {dayLabel(d.date, { long: true })}
         {d.rel && <Chip tone={d.rel === "Hoy" ? "accent" : "plain"} class="h-5! normal-case">{d.rel}</Chip>}
       </H>

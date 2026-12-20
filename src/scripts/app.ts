@@ -220,7 +220,7 @@ function toast(text: string, action: { label: string; run: () => void } | null =
     const b = document.createElement("button");
     b.type = "button";
     b.dataset.toastAction = "";
-    b.className = "min-h-8 flex-none rounded-lg px-2.5 font-bold text-sun transition-transform duration-160 ease-out active:scale-96";
+    b.className = "relative min-h-8 flex-none rounded-[4px] px-2.5 font-bold text-sun select-none after:absolute after:inset-x-0 after:-inset-y-1.5 transition-transform duration-160 ease-out active:scale-96";
     b.textContent = action.label;
     el.append(b);
   }

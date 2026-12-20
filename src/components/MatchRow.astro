@@ -44,12 +44,12 @@ const label = [
     </span>
     {showGroup && g && <span class="ml-auto flex-none rounded-[3px] bg-surface-2 px-1.5 font-semibold text-ink-2">{g.name}</span>}
   </span>
-  <span class="mt-1 grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2">
+  <span class="mt-1 grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-1.5">
     {
       [m.home, m.away].map((id, i) => (
         <>
           {i === 1 && (
-            <span class="flex w-[64px] flex-col items-center leading-none">
+            <span class="flex w-[58px] flex-col items-center leading-none">
               {m.date && m.time ? (
                 <strong class:list={["num font-display text-[22px] font-bold", past ? "text-muted" : live ? "text-accent" : "text-ink"]}>{m.time}</strong>
               ) : (
@@ -59,12 +59,12 @@ const label = [
               {live && <span class="mt-1 text-[11px] font-bold text-accent uppercase">En juego</span>}
             </span>
           )}
-          <span class:list={["flex min-w-0 items-center gap-2", i === 0 && "flex-row-reverse text-right"]}>
+          <span class:list={["flex min-w-0 items-center gap-1.5", i === 0 && "flex-row-reverse text-right"]}>
             <Crest id={id} size="md" class={past ? "opacity-80" : undefined} />
             {/* Wrap rather than cut: the trailing A/B/C/D is what tells teams apart. */}
             <span
               class:list={[
-                "line-clamp-2 min-w-0 text-[14.5px]/[1.15] break-words",
+                "min-w-0 text-[clamp(13px,3.9vw,14.5px)]/[1.15] break-words",
                 id === mine ? "font-bold" : "font-medium",
                 past && id !== mine && "text-ink-2",
               ]}

@@ -42,17 +42,17 @@ const myField = myNext ? v.field(myNext.field) : null;
 <Layout title="Campos">
   <StaleBanner />
   <header class="flex flex-col gap-1.5 pt-3 pb-[18px]">
-    <h1 tabindex="-1" class="text-[clamp(28px,7vw,40px)] font-[750]">Campos</h1>
+    <h1 tabindex="-1" class="text-[clamp(24px,6.5vw,32px)]/[1.1] font-bold uppercase">Campos</h1>
     <p class="text-muted">Dónde se juega. Los campos se asignan a medida que la liga publica los horarios.</p>
   </header>
   {
     myField && myNext && (
-      <a href={`/campo/${myField.id}`} class="press mb-3 flex items-center gap-3 rounded-card bg-brand p-3.5 text-white shadow-card active:scale-98">
-        <span class="grid size-11 flex-none place-items-center rounded-full bg-white text-accent" aria-hidden="true">
+      <a href={`/campo/${myField.id}`} class="press mb-3 flex items-center gap-3 rounded-card bg-brand p-3.5 text-white shadow-card">
+        <span class="grid size-11 flex-none place-items-center rounded-full bg-crest text-brand" aria-hidden="true">
           <Icon name="pin" class="size-[22px]" />
         </span>
         <div class="flex min-w-0 flex-1 flex-col">
-          <span class="text-[11px] font-semibold tracking-[0.04em] text-white/75 uppercase">Próximo campo de {v.teamShort(v.mine!)}</span>
+          <span class="text-[11px] font-semibold tracking-[0.04em] text-white/85 uppercase">Próximo campo de {v.teamShort(v.mine!)}</span>
           <strong class="font-display text-lg/[1.2] font-bold uppercase [overflow-wrap:anywhere]">{myField.name}</strong>
           <span class="num text-[13px] text-white/85">{kickoff(myNext)}</span>
         </div>
@@ -62,7 +62,7 @@ const myField = myNext ? v.field(myNext.field) : null;
   }
   <section class="overflow-hidden rounded-card bg-surface shadow-card">
     <h2 class="flex items-center gap-2 border-b border-line px-3 py-2.5 font-display text-[15px] font-bold tracking-[0.01em] uppercase">
-      <span class="h-4 w-1 rounded-full bg-brand" aria-hidden="true" />
+      <span class="h-4 w-1 rounded-full bg-accent" aria-hidden="true" />
       <span class="flex-1">Todos los campos</span>
       <span class="num text-[13px] font-semibold text-muted normal-case">{list.length}</span>
     </h2>
