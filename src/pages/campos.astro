@@ -30,7 +30,7 @@ const list = [...venues.entries()]
       name,
       href: `/campo/${fields[0].id}`,
       line1: [fields.length > 1 ? `${fields.length} campos` : null, area, plural(n, "partido", "partidos")].filter(Boolean).join(" · "),
-      line2: next ? `Próximo: ${kickoff(next)}` : "",
+      next: next ? { day: dayLabel(next.date!, { short: true }), time: next.time } : null,
     };
   })
   .sort((a, b) => a.name.localeCompare(b.name, "es"));
@@ -47,31 +47,49 @@ const myField = myNext ? v.field(myNext.field) : null;
   </header>
   {
     myField && myNext && (
-      <a href={`/campo/${myField.id}`} class="press mb-3.5 flex items-center gap-3 rounded-card bg-sun-soft p-3.5 active:scale-98">
-        <Icon name="pin" class="size-[22px] text-sun-ink" />
-        <div class="flex min-w-0 flex-1 flex-col text-[13px] text-ink-2">
-          <span class="font-[650] text-sun-ink">Próximo campo de {v.teamShort(v.mine!)}</span>
-          <strong class="font-display text-lg/[1.2] font-bold text-ink">{myField.name}</strong>
-          <span class="num">{kickoff(myNext)}</span>
+      <a href={`/campo/${myField.id}`} class="press mb-3 flex items-center gap-3 rounded-card bg-brand p-3.5 text-white shadow-card active:scale-98">
+        <span class="grid size-11 flex-none place-items-center rounded-full bg-white text-accent" aria-hidden="true">
+          <Icon name="pin" class="size-[22px]" />
+        </span>
+        <div class="flex min-w-0 flex-1 flex-col">
+          <span class="text-[11px] font-semibold tracking-[0.04em] text-white/75 uppercase">Próximo campo de {v.teamShort(v.mine!)}</span>
+          <strong class="font-display text-lg/[1.2] font-bold uppercase [overflow-wrap:anywhere]">{myField.name}</strong>
+          <span class="num text-[13px] text-white/85">{kickoff(myNext)}</span>
         </div>
-        <Icon name="chev" class="size-4 text-sun-ink" />
+        <Icon name="chev" class="size-4 text-white/80" />
       </a>
     )
   }
-  <div class="list-card">
-    {
-      list.map((x) => (
-        <a href={x.href} class="row-hover flex items-center gap-3 px-3.5 py-3">
-          <Icon name="pin" class="mt-px size-[22px] self-start text-accent" />
-          <div class="min-w-0 flex-1 [&>span]:block [&>span]:text-[13px]/[1.35] [&>span]:break-words [&>span]:text-muted">
-            <strong class="block leading-[1.25] font-[650] break-words">{x.name}</strong>
-            <span class="mt-0.5">{x.line1}</span>
-            {x.line2 && <span class="num">{x.line2}</span>}
-          </div>
-          <Icon name="chev" class="size-4 text-muted opacity-60" />
-        </a>
-      ))
-    }
-  </div>
+  <section class="overflow-hidden rounded-card bg-surface shadow-card">
+    <h2 class="flex items-center gap-2 border-b border-line px-3 py-2.5 font-display text-[15px] font-bold tracking-[0.01em] uppercase">
+      <span class="h-4 w-1 rounded-full bg-brand" aria-hidden="true" />
+      <span class="flex-1">Todos los campos</span>
+      <span class="num text-[13px] font-semibold text-muted normal-case">{list.length}</span>
+    </h2>
+    <div class="flex flex-col divide-y divide-line">
+      {
+        list.map((x) => (
+          <a href={x.href} class="row-hover flex items-center gap-3 px-3 py-3">
+            <span class="grid size-10 flex-none place-items-center rounded-full bg-accent-soft text-accent" aria-hidden="true">
+              <Icon name="pin" class="size-5" />
+            </span>
+            <div class="min-w-0 flex-1">
+              <strong class="block leading-[1.2] font-semibold uppercase break-words">{x.name}</strong>
+              <span class="mt-0.5 block text-[12px]/[1.35] break-words text-muted">{x.line1}</span>
+            </div>
+            {x.next ? (
+              <span class="flex min-w-[64px] flex-none flex-col items-center text-center whitespace-nowrap">
+                <span class="text-[10px] font-semibold tracking-[0.04em] text-muted uppercase">Próximo</span>
+                <span class="num font-display text-[15px] leading-tight font-bold uppercase">{x.next.day}</span>
+                {x.next.time && <span class="num text-[12px] font-semibold text-accent">{x.next.time}</span>}
+              </span>
+            ) : (
+              <Icon name="chev" class="size-4 text-muted opacity-60" />
+            )}
+          </a>
+        ))
+      }
+    </div>
+  </section>
   <Footer />
 </Layout>
